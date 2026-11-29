@@ -504,7 +504,7 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
                 >
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--saboro-surface-alt)] text-xl">{option.icon}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-extrabold">{option.title}{option.tag && <span className="ml-1.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 align-middle text-[9px] font-black text-emerald-600 dark:text-emerald-400">{option.tag}</span>}</span>
+                    <span className="block text-sm font-extrabold">{option.title}{('tag' in option) && option.tag && <span className="ml-1.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 align-middle text-[9px] font-black text-emerald-600 dark:text-emerald-400">{option.tag}</span>}</span>
                     <span className="mt-0.5 block text-[11px] font-semibold text-[var(--saboro-muted)]">{option.detail}</span>
                   </span>
                   <span className={'h-5 w-5 shrink-0 rounded-full border-2 ' + (selected ? 'border-[6px] border-[var(--saboro-red)]' : 'border-[var(--saboro-border)]')} />
