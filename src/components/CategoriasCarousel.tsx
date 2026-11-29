@@ -23,28 +23,28 @@ const CATEGORIAS_ATUAIS: Categoria[] = [
     categoria: 'Lanches',
     nome: 'Lanches',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/3075/3075977.png',
-    bgCard: 'bg-[#F4EFEA]',
+    bgCard: 'bg-[#EFECE6]',
   },
   {
     id: 'pizzas',
     categoria: 'Pizzas',
     nome: 'Pizzas',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/3595/3595458.png',
-    bgCard: 'bg-[#F5EFE6]',
+    bgCard: 'bg-[#EFECE6]',
   },
   {
     id: 'restaurantes',
     categoria: 'Restaurantes',
     nome: 'Restaurantes',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/3480/3480618.png',
-    bgCard: 'bg-[#ECEFED]',
+    bgCard: 'bg-[#EFECE6]',
   },
   {
     id: 'bebidas',
     categoria: 'Bebidas',
     nome: 'Bebidas',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/2405/2405479.png',
-    bgCard: 'bg-[#F3ECEC]',
+    bgCard: 'bg-[#EFECE6]',
   },
 ];
 
