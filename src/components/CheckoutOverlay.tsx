@@ -426,12 +426,12 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
             {activeCoupon && couponEligibility.applied ? (
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-bold text-emerald-600 dark:text-emerald-400">Cupom {activeCoupon.code} aplicado</span>
-                <button type="button" onClick={onOpenCouponsTab} className="font-extrabold text-[var(--saboro-red)]">Trocar</button>
+                <button type="button" onClick={handleOpenCoupons} className="font-extrabold text-[var(--saboro-red)]">Trocar</button>
               </div>
             ) : (
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-[var(--saboro-muted)]">{couponEligibility.reason || 'Tem um cupom de desconto?'}</span>
-                <button type="button" onClick={onOpenCouponsTab} className="shrink-0 font-extrabold text-[var(--saboro-red)]">Ver cupons</button>
+                <button type="button" onClick={handleOpenCoupons} className="shrink-0 font-extrabold text-[var(--saboro-red)]">Ver cupons</button>
               </div>
             )}
           </div>
