@@ -671,11 +671,11 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
             <AdminMasterCidades user={authUser} onToast={onToast} />
           )}
 
-          {/* ABA 3: TAXAS & CIDADES */}
+          {/* ABA: TAXAS DA PLATAFORMA */}
           {masterSubTab === 'settings' && (
             <section>
               <div className="bg-white rounded-[20px] p-5 sm:p-6 max-w-lg border border-gray-200/80 shadow-xs space-y-5">
-                <h2 className="text-base font-extrabold">Taxas e Cidades Atendidas</h2>
+                <h2 className="text-base font-extrabold">Taxas da Plataforma</h2>
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1.5">
                     Taxa de Comissão Padrão (%)
