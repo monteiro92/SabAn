@@ -163,7 +163,7 @@ export function ImpulsionarTab({ loja, onIrParaCupons, onToast }: Props) {
 
       <section className="space-y-3">{PLANOS.map(p => { const Icon = p.tipo === 'destaque' ? Crown : Ticket; return <article key={p.id} className="flex flex-col gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
         <div className="flex items-start justify-between gap-2"><div className="flex items-start gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#EA580C]"><Icon className="h-5 w-5" /></div><div><span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-amber-800">{p.badge}</span><h3 className="mt-1 text-sm font-bold text-gray-900">{p.titulo}</h3><p className="text-xs text-gray-500">{p.subtitulo}</p></div></div><strong className="shrink-0 text-base text-gray-900">{p.precoTexto}</strong></div>
-        <button type="button" disabled={loading || uploading} onClick={() => void buy(p)} className="w-full rounded-xl bg-[#EA580C] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#C2410C] disabled:opacity-60">Comprar via PIX Asaas</button>
+        <button type="button" disabled={loading || uploading || (p.tipo === 'destaque' && bannerUrl.startsWith('blob:'))} onClick={() => void buy(p)} className="w-full rounded-xl bg-[#EA580C] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#C2410C] disabled:opacity-60">{p.tipo === 'destaque' && bannerUrl.startsWith('blob:') ? 'Envie a foto para publicar' : 'Comprar via PIX Asaas'}</button>
       </article>; })}</section>
 
       {plano && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center">
