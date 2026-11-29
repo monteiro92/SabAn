@@ -137,7 +137,7 @@ export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) 
 
                     {loja.cupomTexto && (
                       <div className="pt-0.5">
-                        <span className="inline-flex items-center gap-1 bg-emerald-50 text-[var(--saboro-green)] text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                        <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${loja.cupomTexto.includes('OFF') ? 'bg-emerald-50 text-[var(--saboro-green)]' : 'bg-red-50 text-[var(--saboro-red)]'}`}>
                           <Ticket className="w-3 h-3" />
                           {loja.cupomTexto}
                         </span>
