@@ -119,6 +119,25 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
+    // Customer profile: each authenticated user can read and update only their own avatar.
+    match /users/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isSignedIn() &&
+        request.auth.uid == userId &&
+        incoming().keys().hasAll(['uid', 'avatarId', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'avatarId', 'updatedAt']) &&
+        incoming().uid == request.auth.uid &&
+        incoming().avatarId in ['chef-laranja', 'burger-lover', 'pizza-fan', 'motoboy-turbo', 'cliente-vip', 'acai-energy', 'sorriso-sabor', 'churras-brasa'] &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['avatarId', 'updatedAt']) &&
+        incoming().avatarId in ['chef-laranja', 'burger-lover', 'pizza-fan', 'motoboy-turbo', 'cliente-vip', 'acai-energy', 'sorriso-sabor', 'churras-brasa'] &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
     // 4. Partner Stores Collection (PII isolated to owner & admin)
     match /stores/{storeId} {
       allow get: if isSignedIn() && isValidId(storeId) && (
