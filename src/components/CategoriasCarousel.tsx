@@ -71,7 +71,7 @@ export function CategoriasCarousel({
               className="flex flex-col items-center shrink-0 group min-w-[58px] active:scale-95 transition"
             >
               <div
-                className={`w-[50px] h-[50px] rounded-full flex items-center justify-center p-2 transition ${cat.bgCard} ${
+                className={`w-[50px] h-[50px] rounded-full flex items-center justify-center p-2.5 transition ${cat.bgCard} ${
                   selecionada
                     ? 'ring-2 ring-[#DC2626] ring-offset-1 ring-offset-white'
                     : 'hover:brightness-95'
@@ -87,7 +87,7 @@ export function CategoriasCarousel({
               </div>
 
               <span
-                className={`mt-1 text-[11px] leading-tight text-center ${
+                className={`mt-1.5 text-[11px] leading-tight text-center ${
                   selecionada
                     ? 'font-extrabold text-[#DC2626]'
                     : 'font-semibold text-gray-800'
