@@ -79,35 +79,6 @@ function getEffectiveDeliveryFee(
   return Math.round((safeBaseFee + safeExtraFee) * 100) / 100;
 }
 
-function spawnCouponBurst(originX: number, originY: number) {
-  const wave = document.createElement('div');
-  wave.className = 'radial-wave-burst';
-  wave.style.left = `${originX - 28}px`;
-  wave.style.top = `${originY - 28}px`;
-  wave.style.width = '56px';
-  wave.style.height = '56px';
-  document.body.appendChild(wave);
-  setTimeout(() => wave.remove(), 680);
-
-  const colors = ['#F97316', '#D92027', '#FACC15', '#10B981', '#FFFFFF'];
-  for (let i = 0; i < 14; i++) {
-    const p = document.createElement('div');
-    p.className = 'confetti-particle';
-    const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.3;
-    const dist = 48 + Math.random() * 54;
-    p.style.left = `${originX - 4}px`;
-    p.style.top = `${originY - 4}px`;
-    p.style.width = `${6 + Math.random() * 5}px`;
-    p.style.height = `${6 + Math.random() * 5}px`;
-    p.style.backgroundColor = colors[i % colors.length];
-    p.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
-    p.style.setProperty('--ty', `${Math.sin(angle) * dist - 14}px`);
-    p.style.setProperty('--rot', `${Math.round(Math.random() * 360)}deg`);
-    document.body.appendChild(p);
-    setTimeout(() => p.remove(), 820);
-  }
-}
-
 function extractTrackedOrderIdFromUrl(): string | null {
   if (typeof window === 'undefined') return null;
   const match = window.location.pathname.match(/^\/(SB-\d{4})\/?$/i);
