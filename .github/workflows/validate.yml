@@ -1,4 +1,4 @@
-name: Validate TypeScript and production build
+name: Validate TypeScript and production build - retry
 
 on:
   push:
