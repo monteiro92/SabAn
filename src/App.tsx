@@ -665,9 +665,7 @@ export default function App() {
     });
   };
 
-  const handleCenterCouponsClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    spawnCouponBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  const handleCenterCouponsClick = (_e: React.MouseEvent<HTMLButtonElement>) => {
     setCouponBtnBouncing(true);
     window.setTimeout(() => setCouponBtnBouncing(false), 500);
     setIsCouponsPopupOpen(true);
@@ -682,7 +680,6 @@ export default function App() {
       return;
     }
     setActiveCouponId(couponId);
-    if (clientX && clientY) spawnCouponBurst(clientX, clientY);
     showToast(`Cupom ${found.code} ativado (${found.discountLabel} ${found.discountSuffix})!`);
   };
 
