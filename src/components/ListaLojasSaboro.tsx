@@ -5,7 +5,6 @@ export type LojaListaItem = {
   id: string;
   nome: string;
   nota: number;
-  selo?: string;
   tempo: string;
   aberta: boolean;
   entregaGratis: boolean;
@@ -13,6 +12,11 @@ export type LojaListaItem = {
   cupomTexto?: string;
   icone: string;
   corFundo: string;
+  logoUrl?: string;
+  seloVerificado?: boolean;
+  seloAte?: string;
+  seloQualidade?: string;
+  emDestaque?: boolean;
 };
 
 type ListaLojasSaboroProps = {
@@ -22,8 +26,20 @@ type ListaLojasSaboroProps = {
 
 export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) {
   const [favoritos, setFavoritos] = useState<Record<string, boolean>>({});
+
+  const temSeloAtivo = (loja: LojaListaItem) => {
+    if (!loja.seloVerificado) return false;
+    if (!loja.seloAte) return true;
+    const validade = new Date(loja.seloAte).getTime();
+    return Number.isFinite(validade) && validade > Date.now();
+  };
+
   const lojasOrdenadas = useMemo(
-    () => [...lojas].sort((a, b) => Number(b.aberta) - Number(a.aberta)),
+    () => [...lojas].sort((a, b) => {
+      const scoreA = (temSeloAtivo(a) ? 2 : 0) + (a.emDestaque ? 1 : 0);
+      const scoreB = (temSeloAtivo(b) ? 2 : 0) + (b.emDestaque ? 1 : 0);
+      return scoreB - scoreA;
+    }),
     [lojas]
   );
 
@@ -37,7 +53,7 @@ export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) 
       <div className="flex items-center justify-between px-1">
         <h2 className="font-extrabold text-gray-900 text-[18px] tracking-tight">Lojas</h2>
         <span className="text-xs font-semibold text-gray-400">
-          {lojas.length} {lojas.length === 1 ? 'disponível' : 'disponíveis'}
+          {lojasOrdenadas.length} {lojasOrdenadas.length === 1 ? 'disponível' : 'disponíveis'}
         </span>
       </div>
 
@@ -50,6 +66,8 @@ export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) 
         <div className="divide-y divide-gray-100">
           {lojasOrdenadas.map((loja) => {
             const favoritada = Boolean(favoritos[loja.id]);
+            const verificado = temSeloAtivo(loja);
+
             return (
               <div
                 key={loja.id}
@@ -60,59 +78,72 @@ export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) 
                   onClick={() => onAbrirLoja?.(loja)}
                   className="flex min-w-0 flex-1 items-start gap-3.5 text-left active:bg-gray-50"
                 >
-                <div
-                  className="relative w-[62px] h-[62px] rounded-full overflow-hidden border border-gray-200 shrink-0 shadow-sm flex items-center justify-center"
-                  style={{ background: loja.corFundo }}
-                  aria-hidden="true"
-                >
-                  <span className="text-[29px]">{loja.icone}</span>
-                </div>
-
-                <div className="flex-1 min-w-0 space-y-1">
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="font-bold text-gray-900 text-[14px] leading-snug line-clamp-1">
-                      {loja.nome}
-                    </h3>
-                    {loja.selo && (
-                      <span className="shrink-0 bg-gray-100 text-gray-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                        {loja.selo}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <span className="inline-flex items-center gap-0.5 font-extrabold text-gray-900">
-                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                      {loja.nota.toFixed(1)}
-                    </span>
-                    <span className="text-gray-400">•</span>
-                    <span className={loja.aberta ? 'text-emerald-700 font-semibold' : 'text-gray-500 font-semibold'}>
-                      {loja.aberta ? 'Aberta' : 'Fechada'}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 text-xs text-gray-500 font-medium">
-                    <span className="inline-flex items-center gap-0.5">
-                      <Zap className="w-3 h-3 fill-gray-500 text-gray-500" />
-                      {loja.tempo}
-                    </span>
-                    <span>•</span>
-                    {loja.entregaGratis ? (
-                      <strong className="text-[#15803D] font-bold">Entrega grátis</strong>
-                    ) : (
-                      <span>Entrega {loja.taxaEntrega}</span>
-                    )}
-                  </div>
-
-                  {loja.cupomTexto && (
-                    <div className="pt-0.5">
-                      <span className="inline-flex items-center gap-1 bg-emerald-50 text-[#15803D] text-[11px] font-bold px-2 py-0.5 rounded-md">
-                        <Ticket className="w-3 h-3" />
-                        {loja.cupomTexto}
-                      </span>
+                  <div className="relative w-[64px] h-[64px] shrink-0">
+                    <div
+                      className="w-full h-full rounded-full overflow-hidden bg-gray-100 border border-gray-200 shadow-sm flex items-center justify-center"
+                      style={{ background: loja.corFundo }}
+                    >
+                      {loja.logoUrl ? (
+                        <img src={loja.logoUrl} alt={loja.nome} className="w-full h-full object-cover" loading="lazy" />
+                      ) : (
+                        <span className="text-[29px]" aria-hidden="true">{loja.icone}</span>
+                      )}
                     </div>
-                  )}
-                </div>
+                    {verificado && (
+                      <span
+                        title="Loja Verificada Saborô"
+                        aria-label="Loja verificada"
+                        className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#DC2626] border-2 border-white flex items-center justify-center shadow-sm"
+                      >
+                        <Star className="w-3.5 h-3.5 fill-white text-white" />
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="font-bold text-gray-900 text-[15px] leading-snug line-clamp-1">{loja.nome}</h3>
+                      {(verificado || loja.emDestaque) && (
+                        <span className="shrink-0 border border-gray-200 bg-gray-50 text-gray-500 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                          Destaque
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <span className="inline-flex items-center gap-0.5 font-extrabold text-gray-900">
+                        <Star className="w-3.5 h-3.5 fill-gray-900 text-gray-900" />
+                        {loja.nota.toFixed(1)}
+                      </span>
+                      {(verificado || loja.seloQualidade) && (
+                        <span className="text-[#D97706] font-bold truncate">
+                          {loja.seloQualidade || 'Super Experiência'}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 text-xs text-gray-500 font-medium">
+                      <span className="inline-flex items-center gap-0.5">
+                        <Zap className="w-3 h-3 fill-gray-500 text-gray-500" />
+                        {loja.tempo}
+                      </span>
+                      <span>•</span>
+                      {loja.entregaGratis ? (
+                        <strong className="text-[#15803D] font-bold">Grátis</strong>
+                      ) : (
+                        <span>{loja.taxaEntrega}</span>
+                      )}
+                    </div>
+
+                    {loja.cupomTexto && (
+                      <div className="pt-0.5">
+                        <span className="inline-flex items-center gap-1 bg-emerald-50 text-[#15803D] text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                          <Ticket className="w-3 h-3" />
+                          {loja.cupomTexto}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </button>
 
                 <button
