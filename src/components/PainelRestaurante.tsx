@@ -10,7 +10,8 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { LogOut, Plus, Store } from 'lucide-react';
+import { LogOut, Plus, Store, Rocket } from 'lucide-react';
+import { ImpulsionarTab } from './ImpulsionarTab';
 import { formatBRL } from '../data/saboroData';
 import {
   db,
@@ -42,7 +43,7 @@ export interface PainelRestauranteProps {
   onToast?: (msg: string) => void;
 }
 
-type StoreSubTab = 'orders' | 'menu' | 'coupons';
+type StoreSubTab = 'orders' | 'menu' | 'coupons' | 'boost';
 
 function formatWhatsappDisplay(raw: string): string {
   const nums = raw.replace(/\D/g, '');
@@ -622,7 +623,7 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
           </button>
         </div>
 
-        {/* 3 Abas da Loja */}
+        {/* 4 Abas da Loja */}
         <div className="flex gap-2 overflow-x-auto no-scrollbar">
           <button
             type="button"
@@ -658,6 +659,36 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
             🎟️ Meus Cupons ({storeCoupons.length})
           </button>
         </div>
+
+        <button
+            type="button"
+            onClick={() => setStoreSubTab('boost')}
+            className={`min-h-[42px] px-4 py-2 rounded-xl text-xs whitespace-nowrap transition ${
+              storeSubTab === 'boost'
+                ? 'font-extrabold bg-[#D92027] text-white'
+                : 'font-bold bg-white border border-gray-200 text-gray-700'
+            }`}
+          >
+            <Rocket className="w-3.5 h-3.5 inline mr-1" /> Impulsionar
+          </button>
+        </div>
+
+        {storeSubTab === 'boost' && (
+          <ImpulsionarTab
+            loja={{
+              id: user.uid,
+              nome: storeName,
+              cidade: remoteStore?.cidade || 'Balsas - MA',
+              email: user.email || '',
+              emDestaque: Boolean(remoteStore?.emDestaque),
+              destaqueAte: remoteStore?.destaqueAte,
+              saldoCupons: Number(remoteStore?.saldoCupons || 0),
+              bannerUrl: remoteStore?.bannerUrl,
+            }}
+            onIrParaCupons={() => setStoreSubTab('coupons')}
+            onToast={notify}
+          />
+        )}
 
         {/* ABA 1: PEDIDOS AO VIVO */}
         {storeSubTab === 'orders' && (
