@@ -1199,7 +1199,7 @@ export default function App() {
                     taxaEntrega: hasChosenNeighborhood
                       ? formatBRL(getEffectiveDeliveryFee(rest, currentNeighborhood))
                       : 'Selecione bairro',
-                    cupomTexto: cupom ? (cupom.discountLabel + ' ' + cupom.discountSuffix).trim() : undefined,
+                    cupomTexto: cupom ? (cupom.discountLabel + ' ' + cupom.discountSuffix).trim() : rest.promoBadge,
                     icone: rest.icon,
                     corFundo: rest.cardGradient,
                   };
