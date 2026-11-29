@@ -11,6 +11,7 @@ import {
   Restaurant,
 } from '../types/saboro';
 import { AdminOrderCard } from './AdminOrderCard';
+import { AdminMasterDestaques } from './AdminMasterDestaques';
 
 interface AdminMasterPanelProps {
   stores: Restaurant[];
@@ -37,7 +38,7 @@ interface AdminMasterPanelProps {
 }
 
 type RoleView = 'master' | 'owner';
-type MasterSubTab = 'stores' | 'popup' | 'settings';
+type MasterSubTab = 'stores' | 'popup' | 'highlights' | 'settings';
 type StoreSubTab = 'orders' | 'menu' | 'coupons';
 
 const CATEGORY_GRADIENTS: Record<Exclude<CategoryKey, 'Todos'>, string> = {
@@ -457,6 +458,7 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
             {[
               { id: 'stores' as const, label: '🏪 Todas as Lojas' },
               { id: 'popup' as const, label: '🎟️ Cupons Pop-up' },
+              { id: 'highlights' as const, label: '🔥 Destaques' },
               { id: 'settings' as const, label: '⚙️ Taxas & Cidades' },
             ].map((tab) => (
               <button
@@ -656,6 +658,15 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
                 })}
               </div>
             </section>
+          )}
+
+          {/* ABA: CONTROLE MASTER DOS DESTAQUES */}
+          {masterSubTab === 'highlights' && (
+            <AdminMasterDestaques
+              user={authUser}
+              lojas={stores}
+              onToast={onToast}
+            />
           )}
 
           {/* ABA 3: TAXAS & CIDADES */}
