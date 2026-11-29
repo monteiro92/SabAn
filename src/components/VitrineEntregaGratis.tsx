@@ -9,21 +9,22 @@ export type OfertaEntregaGratis = {
   tempo: string;
   entregaGratis: boolean;
   destaque?: boolean;
-  imagemUrl: string;
+  imagemUrl?: string;
 };
 
 type VitrineEntregaGratisProps = {
   itens?: OfertaEntregaGratis[];
   onSelecionarItem?: (item: OfertaEntregaGratis) => void;
   onVerMais?: () => void;
+  emptyMessage?: string;
 };
 
 export function VitrineEntregaGratis({
   itens = [],
   onSelecionarItem,
   onVerMais,
+  emptyMessage = 'Nenhum item com entrega grátis disponível agora.',
 }: VitrineEntregaGratisProps) {
-  if (itens.length === 0) return null;
 
   return (
     <section className="space-y-3 py-3" aria-label="Itens com entrega grátis">
@@ -34,12 +35,15 @@ export function VitrineEntregaGratis({
         <button
           type="button"
           onClick={onVerMais}
-          className="text-xs font-bold text-[#EA580C] transition hover:text-[#C2410C]"
+          className="text-xs font-bold text-[var(--saboro-red)] transition hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)]"
         >
           Ver mais
         </button>
       </div>
 
+      {itens.length === 0 ? (
+        <p className="rounded-2xl border border-[var(--saboro-border)] bg-[var(--saboro-surface)] px-4 py-5 text-center text-xs font-semibold text-[var(--saboro-muted)]">{emptyMessage}</p>
+      ) : (
       <div className="grid auto-cols-[276px] grid-flow-col grid-rows-2 gap-x-4 gap-y-3.5 overflow-x-auto snap-x px-1 pb-2 scrollbar-none">
         {itens.map((item) => (
           <button
@@ -48,13 +52,15 @@ export function VitrineEntregaGratis({
             onClick={() => onSelecionarItem?.(item)}
             className="group flex snap-start items-center gap-3 text-left transition active:scale-[0.98]"
           >
-            <div className="relative h-[74px] w-[82px] shrink-0 overflow-hidden rounded-2xl bg-gray-100 shadow-sm">
-              <img
+            <div className="relative h-[82px] w-[82px] shrink-0 overflow-hidden rounded-2xl bg-[var(--saboro-placeholder)] shadow-sm">
+              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-3xl font-black text-[var(--saboro-red)]/80">{item.titulo.trim().charAt(0).toUpperCase() || '🍽️'}</span>
+              {item.imagemUrl && <img
                 src={item.imagemUrl}
-                alt=""
+                alt={item.titulo}
                 loading="lazy"
-                className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-              />
+                onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                className="relative z-[1] h-full w-full object-cover transition duration-300 group-hover:scale-105"
+              />}
               {item.destaque && (
                 <span className="absolute right-1.5 top-1.5 rounded-md bg-black/75 px-1.5 py-0.5 text-[9px] font-extrabold text-white backdrop-blur-sm">
                   Top
@@ -79,7 +85,7 @@ export function VitrineEntregaGratis({
               <div className="flex items-center gap-1 text-[11px] font-medium text-gray-500">
                 <span>{item.tempo}</span>
                 <span>•</span>
-                <span className="font-bold text-[#15803D]">
+                <span className="font-bold text-[var(--saboro-green)]">
                   {item.entregaGratis ? 'Grátis' : 'Entrega'}
                 </span>
               </div>
@@ -87,6 +93,7 @@ export function VitrineEntregaGratis({
           </button>
         ))}
       </div>
+      )}
     </section>
   );
 }
