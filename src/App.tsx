@@ -55,7 +55,6 @@ const STORAGE_KEYS = {
   STORES: 'saboro_stores_v2',
   COUPONS_LIST: 'saboro_coupons_list_v2',
   COMMISSION: 'saboro_commission_v1',
-  CITIES: 'saboro_cities_v1',
 };
 
 function spawnCouponBurst(originX: number, originY: number) {
