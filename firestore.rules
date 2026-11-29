@@ -257,7 +257,7 @@ service cloud.firestore {
     // All writes are performed by the trusted server using Firebase Admin.
     match /destaques_ativos/{lojaId} {
       allow get, list: if true;
-      allow create, update, delete: if false;
+      allow create, update, delete: if isAdmin();
     }
   }
 }
