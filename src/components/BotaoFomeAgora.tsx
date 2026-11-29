@@ -29,7 +29,9 @@ export function BotaoFomeAgora({
     return () => window.removeEventListener('scroll', aoRolar);
   }, []);
 
-  const posicaoVertical = temSacolaAtiva ? 'bottom-[190px]' : 'bottom-[110px]';
+  const posicaoVertical = temSacolaAtiva
+    ? 'bottom-[calc(190px+env(safe-area-inset-bottom,0px))]'
+    : 'bottom-[calc(110px+env(safe-area-inset-bottom,0px))]';
   const estadoRolagem = ocultoAoRolar ? 'translate-x-8 opacity-0 pointer-events-none' : 'translate-x-0 opacity-100';
 
   if (minimizado) {
@@ -86,7 +88,7 @@ export function BotaoFomeAgora({
           </>
         ) : (
           <>
-            <Zap className="w-3.5 h-3.5 fill-amber-300 text-amber-300 mb-0.5" />
+            <Zap className="w-3.5 h-3.5 fill-[var(--saboro-yellow)] text-[var(--saboro-yellow)] mb-0.5" />
             <span className="font-black text-[8px] text-[var(--saboro-text)] uppercase tracking-tight leading-none">
               FOME
             </span>
