@@ -17,6 +17,7 @@ type BannerDestaque = {
 type Props = {
   cidadeFiltro?: string;
   onSelecionarLoja?: (lojaId: string) => void;
+  dadosLoja?: Record<string, { nota: string; tempo: string; taxa: string }>;
 };
 
 const BANNERS_FALLBACK: BannerDestaque[] = [
@@ -53,7 +54,7 @@ function normalizarCidade(valor?: string) {
   return (valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(' - ')[0].trim().toLowerCase();
 }
 
-export function BannerCarrossel3({ cidadeFiltro, onSelecionarLoja }: Props) {
+export function BannerCarrossel3({ cidadeFiltro, onSelecionarLoja, dadosLoja = {} }: Props) {
   const [banners, setBanners] = useState<BannerDestaque[]>(BANNERS_FALLBACK);
   const [indiceAtivo, setIndiceAtivo] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -153,8 +154,8 @@ export function BannerCarrossel3({ cidadeFiltro, onSelecionarLoja }: Props) {
             </div>
             <div className="relative z-10 flex h-full flex-col items-center justify-center px-4 pt-2">
               <span className="mb-1 text-xl leading-none drop-shadow">{item.icone || '🔥'}</span>
-              <h3 className="line-clamp-1 text-lg font-extrabold leading-tight text-amber-400 drop-shadow">{item.lojaNome}</h3>
-              <span className="mt-0.5 text-xs font-semibold text-gray-200 drop-shadow">{item.cidade || 'Balsas'}</span>
+              <h3 className="line-clamp-1 text-lg font-extrabold leading-tight text-white drop-shadow">{item.lojaNome}</h3>
+              <span className="mt-1 text-[11px] font-bold text-white/90 drop-shadow">{dadosLoja[item.lojaId] ? `★ ${dadosLoja[item.lojaId].nota} · ${dadosLoja[item.lojaId].tempo} · ${dadosLoja[item.lojaId].taxa}` : (item.cidade || 'Balsas')}</span>
             </div>
           </button>
         ))}
