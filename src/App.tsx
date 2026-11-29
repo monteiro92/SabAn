@@ -11,6 +11,7 @@ import { PainelRestauranteProtegido } from './components/PainelRestauranteProteg
 import { OfflineIndicator, PWAInstallMenuRow } from './components/PWAInstallBanner';
 import { RestaurantMenuSheet } from './components/RestaurantMenuSheet';
 import { BannerCarrossel3 } from './components/RestaurantesDestaqueCarousel';
+import { VitrineEntregaGratis } from './components/VitrineEntregaGratis';
 import { SplashScreen } from './components/SplashScreen';
 import { TrackOrderPage, TrackOrderViewData } from './components/TrackOrderPage';
 import {
@@ -549,6 +550,40 @@ export default function App() {
     });
   }, [stores, selectedCategory, homeSearch]);
 
+  const ofertasEntregaGratis = useMemo(() => {
+    const imagensPorCategoria: Record<string, string> = {
+      Lanches: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=400&q=80',
+      Pizzas: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80',
+      Restaurantes: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
+      Bebidas: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=400&q=80',
+    };
+
+    return stores
+      .filter(
+        (store) =>
+          store.city === currentNeighborhood.cityState &&
+          store.isOpen &&
+          store.deliveryFee === 0
+      )
+      .flatMap((store) =>
+        store.menu
+          .filter((item) => item.available)
+          .slice(0, 2)
+          .map((item) => ({
+            id: `${store.id}-${item.id}`,
+            lojaId: store.id,
+            titulo: item.name,
+            precoPromo: formatBRL(item.price),
+            tempo: store.eta,
+            entregaGratis: true,
+            destaque: Boolean(item.tag),
+            imagemUrl:
+              imagensPorCategoria[store.category] ||
+              'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
+          }))
+      );
+  }, [stores, currentNeighborhood.cityState]);
+
   const searchTabResults = useMemo(() => {
     const q = tabSearch.trim().toLowerCase();
     return stores.filter((r) => {
@@ -1071,6 +1106,24 @@ export default function App() {
                   } else {
                     showToast('Este restaurante ainda não está disponível no cardápio.');
                   }
+                }}
+              />
+            </div>
+
+            <div className="px-4 mt-3">
+              <VitrineEntregaGratis
+                itens={ofertasEntregaGratis}
+                onSelecionarItem={(item) => {
+                  const lojaExiste = stores.some((store) => store.id === item.lojaId);
+                  if (lojaExiste) {
+                    setOpenMenuRestaurantId(item.lojaId);
+                  } else {
+                    showToast('Esta loja não está disponível no momento.');
+                  }
+                }}
+                onVerMais={() => {
+                  setTabSearch('Grátis');
+                  setActiveTab('buscar');
                 }}
               />
             </div>
