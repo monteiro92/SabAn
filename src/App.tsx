@@ -88,7 +88,7 @@ function spawnCouponBurst(originX: number, originY: number) {
 
 function extractTrackedOrderIdFromUrl(): string | null {
   if (typeof window === 'undefined') return null;
-  const match = window.location.pathname.match(/^\/acompanhar\/([^/]+)/i);
+  const match = window.location.pathname.match(/^\/(SB-\d{4})\/?$/i);
   if (!match) return null;
   try {
     return decodeURIComponent(match[1]).replace(/^#/, '').trim() || null;
@@ -826,7 +826,7 @@ export default function App() {
     const cleanId = orderId.replace(/^#/, '').trim();
     setTrackedOrderId(cleanId);
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', `/acompanhar/${encodeURIComponent(cleanId)}`);
+      window.history.pushState({}, '', `/${encodeURIComponent(cleanId)}`);
     }
   };
 
@@ -834,7 +834,7 @@ export default function App() {
     setTrackedOrderId(null);
     if (
       typeof window !== 'undefined' &&
-      window.location.pathname.toLowerCase().startsWith('/acompanhar/')
+      /^\/SB-\d{4}\/?$/i.test(window.location.pathname)
     ) {
       window.history.replaceState({}, '', '/');
     }
