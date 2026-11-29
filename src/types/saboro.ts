@@ -11,6 +11,7 @@ export interface MenuItem {
   price: number;
   tag?: string;
   available?: boolean;
+  imageUrl?: string;
 }
 
 export type BranchOrderStatus =
