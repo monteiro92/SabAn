@@ -18,6 +18,8 @@ const PLANOS: Plan[] = [
 
 export function ImpulsionarTab({ loja, onIrParaCupons, onToast }: Props) {
   const [bannerUrl, setBannerUrl] = useState(loja.bannerUrl || BANNERS[0].url);
+  const [bannerCheckoutUrl, setBannerCheckoutUrl] = useState(loja.bannerUrl || BANNERS[0].url);
+  const isDemo = Boolean(auth.currentUser?.isAnonymous);
   const [desconto, setDesconto] = useState('50%');
   const [uploading, setUploading] = useState(false);
   const [plano, setPlano] = useState<Plan | null>(null);
@@ -28,6 +30,10 @@ export function ImpulsionarTab({ loja, onIrParaCupons, onToast }: Props) {
   const [error, setError] = useState('');
 
   const previewName = useMemo(() => loja.nome?.trim() || 'Saborô', [loja.nome]);
+
+  useEffect(() => () => {
+    if (bannerUrl.startsWith('blob:')) URL.revokeObjectURL(bannerUrl);
+  }, [bannerUrl]);
 
   useEffect(() => {
     if (!pix?.paymentId || paid) return;
@@ -56,6 +62,8 @@ export function ImpulsionarTab({ loja, onIrParaCupons, onToast }: Props) {
       return;
     }
     if (!auth.currentUser) { onToast?.('Faça login novamente para enviar a foto.'); return; }
+    const localPreview = URL.createObjectURL(file);
+    setBannerUrl(localPreview);
     setUploading(true);
     try {
       const path = `destaques/${loja.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
@@ -65,7 +73,7 @@ export function ImpulsionarTab({ loja, onIrParaCupons, onToast }: Props) {
       onToast?.('Foto enviada. Ela será publicada após a confirmação do pagamento.');
     } catch (e) {
       console.error(e);
-      onToast?.('Não foi possível enviar a foto. Verifique as regras do Firebase Storage.');
+      onToast?.('Prévia local aplicada. O envio ao Storage falhou; selecione um banner pronto ou tente enviar novamente antes de comprar.');
     } finally {
       setUploading(false);
       event.target.value = '';
@@ -75,12 +83,16 @@ export function ImpulsionarTab({ loja, onIrParaCupons, onToast }: Props) {
   const buy = async (selected: Plan) => {
     setPlano(selected); setPix(null); setPaid(false); setError(''); setLoading(true);
     try {
+      if (auth.currentUser?.isAnonymous) {
+        setPix({ paymentId: 'DEMO-' + Date.now(), payload: 'MODO DEMONSTRAÇÃO — nenhum pagamento real será cobrado.' });
+        return;
+      }
       const token = await auth.currentUser?.getIdToken();
       if (!token) throw new Error('Sua sessão expirou. Entre novamente.');
       const response = await fetch('/api/asaas-pix', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ planoId: selected.id, bannerUrl: selected.tipo === 'destaque' ? bannerUrl : undefined, descontoDestaque: desconto }),
+        body: JSON.stringify({ planoId: selected.id, bannerUrl: selected.tipo === 'destaque' ? bannerCheckoutUrl : undefined, descontoDestaque: desconto }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Não foi possível gerar o PIX.');
@@ -91,6 +103,27 @@ export function ImpulsionarTab({ loja, onIrParaCupons, onToast }: Props) {
     } finally { setLoading(false); }
   };
 
+  const simulateAsaasPaid = async () => {
+    if (!isDemo || !plano) return;
+    setLoading(true);
+    setError('');
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) throw new Error('Sessão demo expirada. Entre novamente no modo demo.');
+      const response = await fetch('/api/asaas-simulate-paid', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ planoId: plano.id, bannerUrl: plano.tipo === 'destaque' ? bannerCheckoutUrl : undefined, descontoDestaque: desconto }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Simulação indisponível. Ative ASAAS_ENABLE_TEST_SIMULATION no servidor.');
+      setPaid(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Falha ao simular confirmação.');
+    } finally {
+      setLoading(false);
+    }
+  };
   const copyPix = async () => {
     if (!pix?.payload) return;
     try { await navigator.clipboard.writeText(pix.payload); setCopied(true); window.setTimeout(() => setCopied(false), 2200); }
@@ -121,7 +154,7 @@ export function ImpulsionarTab({ loja, onIrParaCupons, onToast }: Props) {
           </div>
           <div className="min-w-0 flex-1 space-y-2">
             <div><span className="mb-1 block text-[11px] font-bold text-gray-500">Selo % OFF:</span><div className="flex gap-1.5">{['30%', '50%', '60%'].map(p => <button key={p} type="button" onClick={() => setDesconto(p)} className={`rounded-lg px-2.5 py-1 text-xs font-extrabold ${desconto === p ? 'bg-[#DC2626] text-white' : 'bg-gray-100 text-gray-700'}`}>{p}</button>)}</div></div>
-            <div><span className="mb-1 block text-[11px] font-bold text-gray-500">Ou foto pronta:</span><div className="flex gap-1.5">{BANNERS.map(b => <button key={b.id} type="button" title={b.label} onClick={() => setBannerUrl(b.url)} className={`h-9 w-9 overflow-hidden rounded-lg border-2 ${bannerUrl === b.url ? 'border-[#EA580C]' : 'border-transparent opacity-70'}`}><img src={b.url} alt={b.label} className="h-full w-full object-cover" /></button>)}</div></div>
+            <div><span className="mb-1 block text-[11px] font-bold text-gray-500">Ou foto pronta:</span><div className="flex gap-1.5">{BANNERS.map(b => <button key={b.id} type="button" title={b.label} onClick={() => { setBannerUrl(b.url); setBannerCheckoutUrl(b.url); }} className={`h-9 w-9 overflow-hidden rounded-lg border-2 ${bannerUrl === b.url ? 'border-[#EA580C]' : 'border-transparent opacity-70'}`}><img src={b.url} alt={b.label} className="h-full w-full object-cover" /></button>)}</div></div>
           </div>
         </div>
       </section>
@@ -137,7 +170,7 @@ export function ImpulsionarTab({ loja, onIrParaCupons, onToast }: Props) {
           {loading ? <div className="space-y-2 py-10 text-center"><QrCode className="mx-auto h-10 w-10 animate-pulse text-[#EA580C]" /><p className="text-sm font-semibold text-gray-600">Gerando QR Code no Asaas...</p></div>
           : paid ? <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#15803D] text-white"><Check className="h-6 w-6" /></div><h4 className="text-base font-extrabold text-gray-900">Pagamento confirmado!</h4><p className="text-xs text-gray-600">{plano.tipo === 'destaque' ? 'Seu destaque foi ativado por 7 dias.' : `+${plano.quantidade} créditos adicionados à loja.`}</p><button type="button" onClick={() => { const coupons = plano.tipo === 'cupom'; setPlano(null); if (coupons) onIrParaCupons?.(); }} className="w-full rounded-xl bg-[#15803D] py-3 text-sm font-bold text-white">Concluir</button></div>
           : error ? <div className="space-y-3 rounded-2xl bg-red-50 p-4 text-sm text-red-700"><p>{error}</p><button type="button" onClick={() => void buy(plano)} className="rounded-xl bg-[#EA580C] px-4 py-2 font-bold text-white">Tentar novamente</button></div>
-          : pix ? <div className="space-y-3 rounded-2xl border border-gray-100 bg-[#FAF8F5] p-4 text-center"><p className="text-2xl font-extrabold text-gray-900">{plano.precoTexto}</p>{pix.encodedImage ? <img src={`data:image/png;base64,${pix.encodedImage}`} alt="QR Code PIX" className="mx-auto h-40 w-40 rounded-xl border border-gray-200 bg-white p-2" /> : <QrCode className="mx-auto h-36 w-36 text-gray-700" />}<div className="text-left"><label className="text-[11px] font-bold text-gray-500">PIX Copia e Cola:</label><div className="mt-1 flex items-center gap-2 rounded-xl border border-gray-200 bg-white p-2"><input readOnly value={pix.payload} className="min-w-0 flex-1 truncate bg-transparent font-mono text-[11px] text-gray-700 outline-none" /><button type="button" onClick={() => void copyPix()} className="flex shrink-0 items-center gap-1 rounded-lg bg-orange-50 px-2.5 py-1.5 text-xs font-bold text-[#EA580C]"><Copy className="h-3.5 w-3.5" />{copied ? 'Copiado!' : 'Copiar'}</button></div></div><p className="text-[11px] text-gray-500">Aguardando confirmação automática do Asaas. Esta tela atualiza sozinha.</p></div>
+          : pix ? <div className="space-y-3 rounded-2xl border border-gray-100 bg-[#FAF8F5] p-4 text-center"><p className="text-2xl font-extrabold text-gray-900">{plano.precoTexto}</p>{pix.encodedImage ? <img src={`data:image/png;base64,${pix.encodedImage}`} alt="QR Code PIX" className="mx-auto h-40 w-40 rounded-xl border border-gray-200 bg-white p-2" /> : <QrCode className="mx-auto h-36 w-36 text-gray-700" />}<div className="text-left"><label className="text-[11px] font-bold text-gray-500">PIX Copia e Cola:</label><div className="mt-1 flex items-center gap-2 rounded-xl border border-gray-200 bg-white p-2"><input readOnly value={pix.payload} className="min-w-0 flex-1 truncate bg-transparent font-mono text-[11px] text-gray-700 outline-none" /><button type="button" onClick={() => void copyPix()} className="flex shrink-0 items-center gap-1 rounded-lg bg-orange-50 px-2.5 py-1.5 text-xs font-bold text-[#EA580C]"><Copy className="h-3.5 w-3.5" />{copied ? 'Copiado!' : 'Copiar'}</button></div></div><p className="text-[11px] text-gray-500">{isDemo ? 'Ambiente de demonstração: não há cobrança real.' : 'Aguardando confirmação automática do Asaas. Esta tela atualiza sozinha.'}</p>{isDemo && <button type="button" disabled={loading} onClick={() => void simulateAsaasPaid()} className="w-full rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-xs font-extrabold text-emerald-800 disabled:opacity-60">Simular Webhook Asaas Pago (Test ✔️)</button>}</div>
           : <p className="py-6 text-center text-sm text-gray-500">Preparando pagamento...</p>}
         </div>
       </div>}
