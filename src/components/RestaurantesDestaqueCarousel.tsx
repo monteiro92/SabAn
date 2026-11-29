@@ -98,7 +98,7 @@ export function BannerCarrossel3({ cidadeFiltro, onSelecionarLoja, dadosLoja = {
         const trilho = scrollRef.current;
         if (trilho) {
           trilho.scrollTo({
-            left: proximo * (trilho.clientWidth * 0.84 + 12),
+            left: proximo * (trilho.clientWidth - 16),
             behavior: 'smooth',
           });
         }
@@ -111,7 +111,7 @@ export function BannerCarrossel3({ cidadeFiltro, onSelecionarLoja, dadosLoja = {
   const handleScroll = () => {
     const trilho = scrollRef.current;
     if (!trilho) return;
-    const larguraSlide = trilho.clientWidth * 0.84 + 12;
+    const larguraSlide = trilho.clientWidth - 16;
     const index = Math.max(0, Math.min(banners.length - 1, Math.round(trilho.scrollLeft / larguraSlide)));
     setIndiceAtivo(index);
   };
@@ -121,7 +121,7 @@ export function BannerCarrossel3({ cidadeFiltro, onSelecionarLoja, dadosLoja = {
     const trilho = scrollRef.current;
     if (!trilho) return;
     trilho.scrollTo({
-      left: index * (trilho.clientWidth * 0.84 + 12),
+      left: index * (trilho.clientWidth - 16),
       behavior: 'smooth',
     });
   };
@@ -135,7 +135,7 @@ export function BannerCarrossel3({ cidadeFiltro, onSelecionarLoja, dadosLoja = {
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="scrollbar-none flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2"
+        className="scrollbar-none flex w-full snap-x snap-mandatory gap-4 overflow-x-auto px-4 scroll-pl-4 pb-2"
       >
         {banners.map((item) => (
           <button
@@ -143,7 +143,7 @@ export function BannerCarrossel3({ cidadeFiltro, onSelecionarLoja, dadosLoja = {
             type="button"
             onClick={() => onSelecionarLoja?.(item.lojaId)}
             aria-label={`Abrir ${item.lojaNome}`}
-            className="group relative h-[142px] w-[84%] shrink-0 snap-center overflow-hidden rounded-2xl bg-[#14110F] text-center shadow-md transition active:scale-[0.98] sm:w-[260px]"
+            className="group relative h-[142px] w-full min-w-full shrink-0 basis-full snap-start snap-always overflow-hidden rounded-2xl bg-[#14110F] text-center shadow-md transition"
           >
             <img src={item.bannerUrl} alt={item.lojaNome} loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-55 transition duration-500 group-hover:scale-105" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/60" />
