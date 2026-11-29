@@ -1042,8 +1042,8 @@ export default function App() {
             )}
 
             {/* Barra de Pesquisa */}
-            <div className="px-4 mt-2">
-              <div className="relative flex items-center bg-[#EAECEF] rounded-full px-4 py-3 focus-within:ring-2 focus-within:ring-[#D92027]/30 transition">
+            <div className="relative z-40 -mt-6 px-4">
+              <div className="relative flex items-center bg-[var(--saboro-surface)] rounded-full shadow-md border border-[var(--saboro-border)] px-4 py-3 focus-within:ring-2 focus-within:ring-[#D92027]/30 transition">
                 <svg className="w-5 h-5 text-gray-700 mr-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                   <circle cx="11" cy="11" r="7" />
                   <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
@@ -1108,8 +1108,9 @@ export default function App() {
               />
             </div>
 
-            {/* Carrossel Promocional de 3 Banners */}
+            {/* Ofertas do dia */}
             <div className="px-4 mt-5">
+              <h2 className="mb-3 px-1 text-[17px] font-extrabold tracking-tight text-[var(--saboro-text)]">Ofertas do dia</h2>
               <div className="relative overflow-hidden rounded-3xl shadow-md bg-white">
                 <div
                   className="flex transition-transform duration-500 ease-out"
@@ -1177,23 +1178,6 @@ export default function App() {
                   </button>
                 </div>
               )}
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-[19px] font-extrabold text-gray-950 tracking-tight">
-                  Restaurantes em destaque
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedCategory('Todos');
-                    setHomeSearch('');
-                  }}
-                  className="text-xs font-extrabold text-[#D92027] hover:underline flex items-center gap-1 whitespace-nowrap"
-                >
-                  <span>Ver todos</span>
-                  <span aria-hidden="true">-&gt;</span>
-                </button>
-              </div>
-
               <ListaLojasSaboro
                 lojas={filteredHomeRestaurants.map((rest) => {
                   const cupom = coupons.find(
@@ -1700,20 +1684,20 @@ export default function App() {
 
       {/* Botão Flutuante 'Ver Sacola & Comprar' */}
       {cartQty > 0 && !isCheckoutOpen && (
-        <div className="fixed bottom-[calc(108px+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 w-full max-w-[480px] md:max-w-xl px-4 z-[45] pointer-events-none">
+        <div className="fixed bottom-[calc(114px+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 w-full max-w-[480px] md:max-w-xl px-4 z-[45] pointer-events-none">
           <button
             type="button"
             onClick={() => setIsCheckoutOpen(true)}
-            className="pointer-events-auto w-full py-3.5 px-4 rounded-2xl bg-[#111827] hover:bg-gray-900 text-white shadow-[0_10px_25px_rgba(0,0,0,0.22)] border border-white/10 flex items-center justify-between active:scale-[0.98] transition"
+            className="pointer-events-auto w-full py-3.5 px-4 rounded-2xl bg-[var(--saboro-red)] text-white shadow-md flex items-center justify-between active:scale-[0.98] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-yellow)]"
           >
             <div className="flex items-center gap-2.5">
-              <span className="w-6 h-6 rounded-full bg-[#D92027] text-white text-xs font-extrabold flex items-center justify-center tabular-nums">
+              <span className="w-6 h-6 rounded-full bg-white/20 text-white text-xs font-extrabold flex items-center justify-center tabular-nums">
                 {cartQty}
               </span>
               <span className="text-xs font-extrabold">Ver Sacola &amp; Comprar</span>
             </div>
             <div className="flex items-center gap-1.5 tabular-nums">
-              <span className="text-xs font-extrabold text-emerald-400">
+              <span className="text-xs font-extrabold text-white">
                 {formatBRL(cartSubtotal)}
               </span>
               <span className="text-xs font-bold text-gray-400">&gt;</span>
@@ -1725,7 +1709,7 @@ export default function App() {
       {/* Barra de Navegação Inferior Fixa */}
       <nav
         aria-label="Navegação principal"
-        className="fixed bottom-0 md:bottom-3 left-1/2 -translate-x-1/2 w-full max-w-[480px] md:max-w-xl z-40 bg-white/95 backdrop-blur-md border-t md:border border-gray-200/80 md:rounded-3xl shadow-[0_-6px_24px_rgba(15,23,42,0.07)] pb-[env(safe-area-inset-bottom,0px)]"
+        className="fixed bottom-0 md:bottom-3 left-1/2 -translate-x-1/2 w-full max-w-[480px] md:max-w-xl z-40 bg-[var(--saboro-surface)]/95 backdrop-blur-md border-t md:border border-[var(--saboro-border)] md:rounded-3xl shadow-[0_-6px_24px_rgba(15,23,42,0.07)] pb-[env(safe-area-inset-bottom,0px)]"
       >
         <div className="grid grid-cols-5 items-end h-[74px] pb-2 px-1">
           {/* 1. Início */}
@@ -1733,7 +1717,7 @@ export default function App() {
             type="button"
             onClick={() => setActiveTab('inicio')}
             className={`flex flex-col items-center justify-center gap-1 focus:outline-none py-1 transition ${
-              activeTab === 'inicio' ? 'text-[#D92027]' : 'text-gray-600 hover:text-gray-900'
+              activeTab === 'inicio' ? 'text-[var(--saboro-red)]' : 'text-[var(--saboro-muted)] hover:text-[var(--saboro-text)]'
             }`}
           >
             <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
@@ -1749,7 +1733,7 @@ export default function App() {
             type="button"
             onClick={() => setActiveTab('buscar')}
             className={`flex flex-col items-center justify-center gap-1 focus:outline-none py-1 transition ${
-              activeTab === 'buscar' ? 'text-[#D92027]' : 'text-gray-600 hover:text-gray-900'
+              activeTab === 'buscar' ? 'text-[var(--saboro-red)]' : 'text-[var(--saboro-muted)] hover:text-[var(--saboro-text)]'
             }`}
           >
             <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
@@ -1764,7 +1748,7 @@ export default function App() {
           {/* 3. Botão Central Elevado 'Cupons' */}
           <div className="flex flex-col items-center justify-end relative h-full">
             <div className="relative w-16 h-[47px] flex items-start justify-center shrink-0">
-              <span className="center-coupon-ring absolute rounded-full bg-orange-500/40 pointer-events-none" />
+              
               <button
                 type="button"
                 onClick={handleCenterCouponsClick}
@@ -1788,7 +1772,7 @@ export default function App() {
                 </span>
               )}
             </div>
-            <span className="text-[11px] leading-none font-extrabold text-[#D97706] mt-1">Cupons</span>
+            <span className="text-[11px] leading-none font-extrabold text-[var(--saboro-red)] mt-1">Cupons</span>
           </div>
 
           {/* 4. Pedidos */}
@@ -1796,7 +1780,7 @@ export default function App() {
             type="button"
             onClick={() => setActiveTab('pedidos')}
             className={`relative flex flex-col items-center justify-center gap-1 focus:outline-none py-1 transition ${
-              activeTab === 'pedidos' ? 'text-[#D92027]' : 'text-gray-600 hover:text-gray-900'
+              activeTab === 'pedidos' ? 'text-[var(--saboro-red)]' : 'text-[var(--saboro-muted)] hover:text-[var(--saboro-text)]'
             }`}
           >
             <div className="relative">
@@ -1804,7 +1788,7 @@ export default function App() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
               </svg>
               {activeOrdersCount > 0 && (
-                <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-gradient-to-r from-[#F97316] to-[#D92027] text-white text-[10px] font-extrabold flex items-center justify-center shadow tabular-nums">
+                <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--saboro-red)] text-white text-[10px] font-extrabold flex items-center justify-center shadow tabular-nums">
                   {activeOrdersCount}
                 </span>
               )}
@@ -1819,7 +1803,7 @@ export default function App() {
             type="button"
             onClick={() => setActiveTab('perfil')}
             className={`flex flex-col items-center justify-center gap-1 focus:outline-none py-1 transition ${
-              activeTab === 'perfil' ? 'text-[#D92027]' : 'text-gray-600 hover:text-gray-900'
+              activeTab === 'perfil' ? 'text-[var(--saboro-red)]' : 'text-[var(--saboro-muted)] hover:text-[var(--saboro-text)]'
             }`}
           >
             <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
