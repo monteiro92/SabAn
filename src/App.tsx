@@ -1618,7 +1618,7 @@ export default function App() {
             </p>
 
             {cartQty > 0 && (
-              <section aria-label="Sacola em andamento" className="mb-5 rounded-3xl border-2 border-[var(--saboro-red)] bg-[var(--saboro-surface)] p-4 shadow-sm">
+              <section aria-label="Sacola em andamento" className="mb-5 rounded-2xl border-2 border-[var(--saboro-red)] bg-[var(--saboro-surface)] p-4 shadow-sm">
                 <div className="flex items-center gap-2 mb-3">
                   <ShoppingBag className="h-5 w-5 text-[var(--saboro-red)]" aria-hidden="true" />
                   <h2 className="text-base font-extrabold text-[var(--saboro-text)]">Sacola em andamento</h2>
@@ -1631,7 +1631,7 @@ export default function App() {
                   ))}
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--saboro-border)] pt-3">
-                  <span className="text-xs text-[var(--saboro-muted)]">Subtotal</span>
+                  <span className="text-xs text-[var(--saboro-muted)]">Total dos itens</span>
                   <strong className="text-sm tabular-nums text-[var(--saboro-text)]">{formatBRL(cartSubtotal)}</strong>
                 </div>
                 <button type="button" onClick={() => setIsCheckoutOpen(true)} className="mt-3 min-h-[48px] w-full rounded-2xl bg-[var(--saboro-red)] px-4 py-3 text-sm font-extrabold text-white transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)]">
