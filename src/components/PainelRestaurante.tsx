@@ -152,6 +152,8 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
     [stores, user.uid]
   );
 
+  const remoteStoreExtended = remoteStore as (PartnerStoreDoc & { cidade?: string; emDestaque?: boolean; destaqueAte?: string; saldoCupons?: number; bannerUrl?: string }) | null;
+
   const storeName =
     remoteStore?.nome || syncedStore?.name || user.displayName || 'Minha Loja';
   const storeIsOpen =
@@ -676,12 +678,12 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
             loja={{
               id: user.uid,
               nome: storeName,
-              cidade: remoteStore?.cidade || 'Balsas - MA',
+              cidade: remoteStoreExtended?.cidade || 'Balsas - MA',
               email: user.email || '',
-              emDestaque: Boolean(remoteStore?.emDestaque),
-              destaqueAte: remoteStore?.destaqueAte,
-              saldoCupons: Number(remoteStore?.saldoCupons || 0),
-              bannerUrl: remoteStore?.bannerUrl,
+              emDestaque: Boolean(remoteStoreExtended?.emDestaque),
+              destaqueAte: remoteStoreExtended?.destaqueAte,
+              saldoCupons: Number(remoteStoreExtended?.saldoCupons || 0),
+              bannerUrl: remoteStoreExtended?.bannerUrl,
             }}
             onIrParaCupons={() => setStoreSubTab('coupons')}
             onToast={notify}
