@@ -9,7 +9,7 @@ import { PainelRestaurante } from './components/PainelRestaurante';
 import { PainelRestauranteProtegido } from './components/PainelRestauranteProtegido';
 import { OfflineIndicator, PWAInstallMenuRow } from './components/PWAInstallBanner';
 import { RestaurantMenuSheet } from './components/RestaurantMenuSheet';
-import { RestaurantesDestaqueCarousel } from './components/RestaurantesDestaqueCarousel';
+import { BannerCarrossel3 } from './components/RestaurantesDestaqueCarousel';
 import { SplashScreen } from './components/SplashScreen';
 import { TrackOrderPage, TrackOrderViewData } from './components/TrackOrderPage';
 import {
@@ -1088,7 +1088,8 @@ export default function App() {
             </div>
 
             <div className="mt-5 px-4">
-              <RestaurantesDestaqueCarousel
+              <BannerCarrossel3
+                cidadeFiltro={currentNeighborhood.cityState}
                 onSelecionarLoja={(lojaId) => {
                   if (stores.some((store) => store.id === lojaId)) {
                     setOpenMenuRestaurantId(lojaId);
