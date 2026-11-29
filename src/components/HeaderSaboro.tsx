@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Bell, ChevronDown, Crown, Megaphone } from 'lucide-react';
+import React, { useState } from 'react';
+import { Bell, ChevronDown, Crown } from 'lucide-react';
 
 type HeaderSaboroProps = {
   nomeUsuario?: string;
@@ -20,24 +20,7 @@ export function HeaderSaboro({
   onAbrirClube,
   onAbrirNotificacoes,
 }: HeaderSaboroProps) {
-  const [mostrarBannerCupom, setMostrarBannerCupom] = useState(true);
-  const [saindoBanner, setSaindoBanner] = useState(false);
   const [menuCidadesAberto, setMenuCidadesAberto] = useState(false);
-
-  useEffect(() => {
-    const timerSaida = window.setTimeout(() => {
-      setSaindoBanner(true);
-    }, 1700);
-
-    const timerRemover = window.setTimeout(() => {
-      setMostrarBannerCupom(false);
-    }, 2000);
-
-    return () => {
-      window.clearTimeout(timerSaida);
-      window.clearTimeout(timerRemover);
-    };
-  }, []);
 
   const obterSaudacao = () => {
     const hora = new Date().getHours();
@@ -118,33 +101,7 @@ export function HeaderSaboro({
         </div>
       </div>
 
-      {mostrarBannerCupom && (
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={onAbrirClube}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault();
-              onAbrirClube();
-            }
-          }}
-          className={`relative cursor-pointer pt-1 transition-all duration-300 ${
-            saindoBanner ? 'translate-y-[-8px] scale-95 opacity-0' : 'translate-y-0 scale-100 opacity-100'
-          }`}
-        >
-          <div className="absolute -top-0.5 right-[68px] h-3.5 w-3.5 rotate-45 rounded-xs bg-[var(--saboro-red)]" />
 
-          <div className="relative flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-4 py-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15">
-              <Megaphone className="-rotate-12 h-4 w-4 text-[var(--saboro-yellow)]" />
-            </div>
-            <p className="text-[13px] font-bold leading-snug text-white">
-              Confira os cupons disponíveis para pedir hoje!
-            </p>
-          </div>
-        </div>
-      )}
     </header>
   );
 }
