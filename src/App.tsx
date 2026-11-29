@@ -979,7 +979,7 @@ export default function App() {
           onBackToApp={() => handleClearTracking(true)}
         />
       ) : (
-        <div className="min-h-dvh bg-[var(--saboro-bg)] text-[var(--saboro-text)] flex flex-col">
+        <div className="saboro-app min-h-dvh bg-[var(--saboro-bg)] text-[var(--saboro-text)] flex flex-col">
 
       {/* Cabeçalho principal Saborô */}
       {activeTab === 'inicio' && (
@@ -1017,7 +1017,7 @@ export default function App() {
       )}
 
       {/* Área Principal de Conteúdo */}
-      <main className="flex-1 w-full max-w-[480px] md:max-w-3xl lg:max-w-5xl mx-auto pb-[185px]">
+      <main className="flex-1 w-full max-w-[480px] md:max-w-3xl lg:max-w-5xl mx-auto pb-[calc(245px+env(safe-area-inset-bottom,0px))]">
         {/* ======================== TELA 1: INÍCIO ======================== */}
         {activeTab === 'inicio' && (
           <div>
