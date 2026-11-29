@@ -248,8 +248,8 @@ app.post('/api/asaas-webhook', async (req, res) => {
         });
         transaction.set(highlightRef, {
           lojaId: paymentData.lojaId,
-          lojaNome: String(storeSnap.data().nome || 'Saborô').trim(),
-          cidade: String(storeSnap.data().cidade || 'Balsas - MA').trim(),
+          lojaNome: String(storeSnap.data().nome || '').trim() || 'Saborô',
+          cidade: String(storeSnap.data().cidade || '').trim() || 'Balsas',
           descontoTexto: paymentData.descontoDestaque || '50%',
           bannerUrl: paymentData.bannerUrl,
           icone: '🔥',
