@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { ChevronRight, Cloud, MessageCircle, MapPin, Monitor, Moon, ReceiptText, ShieldCheck, Sun, Ticket } from 'lucide-react';
 import { useCidadesAtendidas } from './hooks/useCidadesAtendidas';
 import type { User } from 'firebase/auth';
 import { AdminMasterPanel } from './components/AdminMasterPanel';
@@ -16,7 +16,7 @@ import { VitrineEntregaGratis } from './components/VitrineEntregaGratis';
 import { ListaLojasSaboro } from './components/ListaLojasSaboro';
 import { BotaoFomeAgora } from './components/BotaoFomeAgora';
 import { HeaderSaboro } from './components/HeaderSaboro';
-import { AvatarBadge, SeletorAvatarPerfil } from './components/SeletorAvatarPerfil';
+import { SeletorAvatarPerfil } from './components/SeletorAvatarPerfil';
 import { SplashScreen } from './components/SplashScreen';
 import { TrackOrderPage, TrackOrderViewData } from './components/TrackOrderPage';
 import {
@@ -53,6 +53,17 @@ import {
 } from './types/saboro';
 
 type ThemeMode = 'light' | 'dark' | 'system';
+
+const CHECKOUT_PROFILE_STORAGE_KEY = 'saboro_dados_checkout_v1';
+const SABORO_SUPPORT_WHATSAPP = '';
+
+function formatProfilePhone(value: string): string {
+  const digits = value.replace(/\\D/g, '').slice(0, 11);
+  if (digits.length <= 2) return digits ? '(' + digits : '';
+  if (digits.length <= 6) return '(' + digits.slice(0, 2) + ') ' + digits.slice(2);
+  if (digits.length <= 10) return '(' + digits.slice(0, 2) + ') ' + digits.slice(2, 6) + '-' + digits.slice(6);
+  return '(' + digits.slice(0, 2) + ') ' + digits.slice(2, 7) + '-' + digits.slice(7);
+}
 
 const STORAGE_KEYS = {
   CART: 'saboro_cart_v1',
@@ -305,6 +316,17 @@ export default function App() {
   const [couponBtnBouncing, setCouponBtnBouncing] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [customerAvatarId, setCustomerAvatarId] = useState('chef-laranja');
+  const [profileData, setProfileData] = useState<{ name: string; phone: string }>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CHECKOUT_PROFILE_STORAGE_KEY) || '{}');
+      return { name: typeof saved.name === 'string' ? saved.name : '', phone: typeof saved.phone === 'string' ? saved.phone : '' };
+    } catch {
+      return { name: '', phone: '' };
+    }
+  });
+  const [profileSaved, setProfileSaved] = useState(false);
+  const profileSavedTimerRef = useRef<number | null>(null);
+  const [showTermsModal, setShowTermsModal] = useState(false);
   const [isPartnerAuthOpen, setIsPartnerAuthOpen] = useState<boolean>(() => isPartnerRoute());
   const [isPartnerStoreOwner, setIsPartnerStoreOwner] = useState(false);
   const [isRestrictedGateOpen, setIsRestrictedGateOpen] = useState(false);
@@ -318,7 +340,7 @@ export default function App() {
   const handleSecretStaffTap = () => {
     secretTapCountRef.current += 1;
     if (secretTapTimerRef.current) window.clearTimeout(secretTapTimerRef.current);
-    if (secretTapCountRef.current >= 5) {
+    if (secretTapCountRef.current >= 7) {
       secretTapCountRef.current = 0;
       setIsRestrictedGateOpen(true);
       return;
@@ -334,6 +356,19 @@ export default function App() {
     setToastMsg(msg);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToastMsg(null), 2600);
+  };
+
+  const saveCheckoutProfileField = (field: 'name' | 'phone', value: string) => {
+    setProfileData((previous) => ({ ...previous, [field]: value }));
+    try {
+      const saved = JSON.parse(localStorage.getItem(CHECKOUT_PROFILE_STORAGE_KEY) || '{}');
+      localStorage.setItem(CHECKOUT_PROFILE_STORAGE_KEY, JSON.stringify({ ...saved, [field]: value }));
+      setProfileSaved(true);
+      if (profileSavedTimerRef.current) window.clearTimeout(profileSavedTimerRef.current);
+      profileSavedTimerRef.current = window.setTimeout(() => setProfileSaved(false), 1500);
+    } catch {
+      showToast('Não foi possível salvar os dados neste aparelho.');
+    }
   };
 
   const upsertPartnerStoreIntoState = (storeData: PartnerStoreDoc) => {
@@ -1568,9 +1603,13 @@ export default function App() {
             {orders.length === 0 ? (
               <div className="bg-[var(--saboro-surface)] rounded-3xl p-8 text-center border border-[var(--saboro-border)]">
                 <p className="text-sm font-extrabold text-[var(--saboro-text)]">Nenhum pedido ainda</p>
-                <p className="text-xs text-[var(--saboro-muted)] mt-1">
-                  Escolha um restaurante na aba Início para fazer seu primeiro pedido.
-                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('inicio')}
+                  className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--saboro-red)] px-5 py-2.5 text-sm font-extrabold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)]"
+                >
+                  Ver lojas
+                </button>
               </div>
             ) : (
               <div className="space-y-3.5">
@@ -1670,52 +1709,59 @@ export default function App() {
 
         {/* ======================== TELA 5: PERFIL ======================== */}
         {activeTab === 'perfil' && (
-          <div className="px-4 pt-4">
-            <div className="bg-[var(--saboro-surface)] rounded-3xl p-5 shadow-sm border border-[var(--saboro-border)] flex items-center gap-4">
-              <AvatarBadge avatarId={customerAvatarId} size="lg" />
-              <div className="min-w-0">
-                <h1 className="text-lg font-extrabold text-[var(--saboro-text)] truncate">
-                  {authUser?.displayName || authUser?.email?.split('@')[0] || 'Cliente Saborô'}
-                </h1>
-                <p className="text-xs text-[var(--saboro-muted)] font-medium">
-                  {currentNeighborhood.cityState} · {currentNeighborhood.label}
-                </p>
-                <span
-                  onClick={handleSecretStaffTap}
-                  className="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold select-none"
-                >
-                  Cliente Saborô
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-4">
+          <div className="px-4 pb-8 pt-4">
+            <section className="flex items-center gap-4 rounded-3xl border border-[var(--saboro-border)] bg-[var(--saboro-surface)] p-4 shadow-sm">
               <SeletorAvatarPerfil
                 userId={authUser?.uid}
                 avatarAtual={customerAvatarId}
                 onSalvar={setCustomerAvatarId}
                 onErro={showToast}
               />
-            </div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <label className="sr-only" htmlFor="profile-customer-name">Seu nome</label>
+                <input
+                  id="profile-customer-name"
+                  type="text"
+                  autoComplete="name"
+                  value={profileData.name || authUser?.displayName || authUser?.email?.split('@')[0] || ''}
+                  onChange={(event) => saveCheckoutProfileField('name', event.target.value)}
+                  placeholder="Seu nome"
+                  aria-label="Seu nome"
+                  className="min-h-[44px] w-full rounded-xl border border-[var(--saboro-border)] bg-[var(--saboro-surface-alt)] px-3 text-base font-extrabold text-[var(--saboro-text)] outline-none focus-visible:border-[var(--saboro-red)] focus-visible:ring-2 focus-visible:ring-[var(--saboro-red)]/20"
+                />
+                <label className="sr-only" htmlFor="profile-customer-phone">WhatsApp</label>
+                <input
+                  id="profile-customer-phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={profileData.phone}
+                  onChange={(event) => saveCheckoutProfileField('phone', formatProfilePhone(event.target.value))}
+                  placeholder="(99) 99999-9999"
+                  aria-label="WhatsApp"
+                  className="min-h-[44px] w-full rounded-xl border border-[var(--saboro-border)] bg-[var(--saboro-surface-alt)] px-3 text-sm font-bold text-[var(--saboro-text)] outline-none focus-visible:border-[var(--saboro-red)] focus-visible:ring-2 focus-visible:ring-[var(--saboro-red)]/20"
+                />
+                <p className="text-xs font-semibold text-[var(--saboro-muted)]">{currentNeighborhood.label}</p>
+              </div>
+              <span role="status" aria-live="polite" className="min-w-[54px] self-start pt-1 text-right text-[10px] font-extrabold text-[var(--saboro-green)]">
+                {profileSaved ? 'Salvo ✓' : ''}
+              </span>
+            </section>
 
             {/* Aparência / Tema do App */}
             <section
               aria-label="Aparência do aplicativo"
-              className="mt-4 bg-[var(--saboro-surface)] rounded-2xl p-4 shadow-sm border border-[var(--saboro-border)] space-y-3"
+              className="mt-4 space-y-3 rounded-2xl border border-[var(--saboro-border)] bg-[var(--saboro-surface)] p-4 shadow-sm"
             >
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-extrabold text-[var(--saboro-text)] text-sm">Aparência</h2>
-                  <p className="text-[11px] text-[var(--saboro-muted)]">
-                    Escolha entre o tema claro Saborô ou modo escuro
-                  </p>
-                </div>
+              <div>
+                <h2 className="text-sm font-extrabold text-[var(--saboro-text)]">Aparência</h2>
+                <p className="text-[11px] text-[var(--saboro-muted)]">Escolha entre Claro, Escuro ou Automático.</p>
               </div>
 
               <div
                 role="radiogroup"
                 aria-label="Tema do aplicativo"
-                className="grid grid-cols-3 gap-1.5 bg-[var(--saboro-surface-alt)] p-1 rounded-2xl border border-[var(--saboro-border)]"
+                className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[var(--saboro-border)] bg-[var(--saboro-surface-alt)] p-1"
               >
                 {[
                   { id: 'light' as ThemeMode, label: 'Claro', icon: Sun },
@@ -1740,13 +1786,13 @@ export default function App() {
                               : 'Tema Automático (sistema) ativado.'
                         );
                       }}
-                      className={`min-h-[40px] px-2.5 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap transition ${
+                      className={`min-h-[44px] rounded-xl px-2 py-2 text-xs font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)] ${
                         active
                           ? 'bg-[var(--saboro-red)] text-white shadow-sm'
                           : 'text-[var(--saboro-muted)] hover:text-[var(--saboro-text)]'
                       }`}
                     >
-                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <Icon className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
                       <span>{opt.label}</span>
                     </button>
                   );
@@ -1754,96 +1800,159 @@ export default function App() {
               </div>
             </section>
 
-            <div className="mt-4 bg-[var(--saboro-surface)] rounded-3xl overflow-hidden shadow-sm border border-[var(--saboro-border)] divide-y divide-[var(--saboro-border)]">
+            <div className="mt-4 overflow-hidden rounded-3xl border border-[var(--saboro-border)] bg-[var(--saboro-surface)] shadow-sm divide-y divide-[var(--saboro-border)]">
               <button
                 type="button"
                 onClick={() => setIsNeighborhoodModalOpen(true)}
-                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--saboro-surface-alt)] transition"
+                className="flex min-h-[68px] w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-[var(--saboro-surface-alt)] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--saboro-red)]"
               >
-                <div className="flex items-center gap-3">
-                  <span className="text-lg">📍</span>
-                  <div>
-                    <p className="text-sm font-bold text-[var(--saboro-text)]">Endereços de entrega</p>
-                    <p className="text-xs text-[var(--saboro-muted)]">
-                      Bairro atual: {currentNeighborhood.label}
-                    </p>
-                  </div>
-                </div>
-                <span className="text-[var(--saboro-muted)] font-bold">&gt;</span>
+                <span className="flex min-w-0 items-center gap-3">
+                  <MapPin className="h-5 w-5 shrink-0 text-[var(--saboro-red)]" strokeWidth={1.8} aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-[var(--saboro-text)]">Endereços de entrega</span>
+                    <span className="mt-0.5 block text-xs text-[var(--saboro-muted)]">{currentNeighborhood.label}</span>
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-[var(--saboro-muted)]" aria-hidden="true" />
               </button>
 
               <button
                 type="button"
                 onClick={() => setIsCouponsPopupOpen(true)}
-                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--saboro-surface-alt)] transition"
+                className="flex min-h-[68px] w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-[var(--saboro-surface-alt)] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--saboro-red)]"
               >
-                <div className="flex items-center gap-3">
-                  <span className="text-lg">🎟️</span>
-                  <div>
-                    <p className="text-sm font-bold text-[var(--saboro-text)]">Abrir Pop-up de Cupons</p>
-                    <p className="text-xs text-[var(--saboro-muted)]">Visualizar promoções relâmpago</p>
-                  </div>
-                </div>
-                <span className="text-[var(--saboro-muted)] font-bold">&gt;</span>
+                <span className="flex min-w-0 items-center gap-3">
+                  <Ticket className="h-5 w-5 shrink-0 text-[var(--saboro-red)]" strokeWidth={1.8} aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-[var(--saboro-text)]">Meus cupons</span>
+                    <span className="mt-0.5 block text-xs text-[var(--saboro-muted)]">Veja seus descontos disponíveis.</span>
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-[var(--saboro-muted)]" aria-hidden="true" />
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab('pedidos')}
-                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--saboro-surface-alt)] transition"
+                className="flex min-h-[68px] w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-[var(--saboro-surface-alt)] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--saboro-red)]"
               >
-                <div className="flex items-center gap-3">
-                  <span className="text-lg">🧾</span>
-                  <div>
-                    <p className="text-sm font-bold text-[var(--saboro-text)]">Histórico de pedidos</p>
-                    <p className="text-xs text-[var(--saboro-muted)] tabular-nums">
-                      {orders.length} pedido(s) registrados
-                    </p>
-                  </div>
-                </div>
-                <span className="text-[var(--saboro-muted)] font-bold">&gt;</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowSplash(true)}
-                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--saboro-surface-alt)] transition"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-lg">✨</span>
-                  <div>
-                    <p className="text-sm font-bold text-[var(--saboro-text)]">Tela de abertura (Splash)</p>
-                    <p className="text-xs text-[var(--saboro-muted)]">Reproduzir animação inicial do Saborô.</p>
-                  </div>
-                </div>
-                <span className="text-[var(--saboro-muted)] font-bold">&gt;</span>
+                <span className="flex min-w-0 items-center gap-3">
+                  <ReceiptText className="h-5 w-5 shrink-0 text-[var(--saboro-red)]" strokeWidth={1.8} aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-[var(--saboro-text)]">Histórico de pedidos</span>
+                    <span className="mt-0.5 block text-xs text-[var(--saboro-muted)]">{orders.length} pedido(s) registrados</span>
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-[var(--saboro-muted)]" aria-hidden="true" />
               </button>
 
               <PWAInstallMenuRow onToast={showToast} />
 
               <button
                 type="button"
-                onClick={() =>
-                  authUser ? void handleGoogleSignOut() : void handleGoogleSignIn()
-                }
-                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--saboro-surface-alt)] transition"
+                onClick={() => {
+                  if (authUser) return;
+                  void handleGoogleSignIn();
+                }}
+                className="flex min-h-[68px] w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-[var(--saboro-surface-alt)] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--saboro-red)]"
               >
-                <div className="flex items-center gap-3">
-                  <span className="text-lg">☁️</span>
-                  <div>
-                    <p className="text-sm font-bold text-[var(--saboro-text)]">
-                      {authUser ? 'Conta Google Conectada' : 'Conectar Conta Google'}
-                    </p>
-                    <p className="text-xs text-[var(--saboro-muted)] truncate max-w-[220px]">
-                      {authUser
-                        ? `${authUser.email} (toque para sair)`
-                        : 'Sincronize pedidos na nuvem em tempo real'}
-                    </p>
-                  </div>
-                </div>
-                <span className="text-[var(--saboro-muted)] font-bold">&gt;</span>
+                <span className="flex min-w-0 items-center gap-3">
+                  <Cloud className="h-5 w-5 shrink-0 text-[var(--saboro-red)]" strokeWidth={1.8} aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-[var(--saboro-text)]">{authUser ? 'Conta Google conectada' : 'Conectar conta Google'}</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-[var(--saboro-muted)]">Guarde pedidos e avatar em qualquer aparelho.</span>
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-[var(--saboro-muted)]" aria-hidden="true" />
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const configuredPhone = stores.find((store) => store.id === 'saboro-express')?.whatsappNumber || SABORO_SUPPORT_WHATSAPP;
+                  const phone = configuredPhone.replace(/\\D/g, '');
+                  if (!phone) {
+                    showToast('WhatsApp do Saborô ainda não configurado.');
+                    return;
+                  }
+                  window.open('https://wa.me/' + phone, '_blank', 'noopener,noreferrer');
+                }}
+                className="flex min-h-[68px] w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-[var(--saboro-surface-alt)] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--saboro-red)]"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <MessageCircle className="h-5 w-5 shrink-0 text-[var(--saboro-red)]" strokeWidth={1.8} aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-[var(--saboro-text)]">Falar com o Saborô</span>
+                    <span className="mt-0.5 block text-xs text-[var(--saboro-muted)]">Atendimento pelo WhatsApp.</span>
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-[var(--saboro-muted)]" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowTermsModal(true)}
+                className="flex min-h-[68px] w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-[var(--saboro-surface-alt)] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--saboro-red)]"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <ShieldCheck className="h-5 w-5 shrink-0 text-[var(--saboro-red)]" strokeWidth={1.8} aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-[var(--saboro-text)]">Termos e privacidade</span>
+                    <span className="mt-0.5 block text-xs text-[var(--saboro-muted)]">Informações sobre uso e proteção de dados.</span>
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-[var(--saboro-muted)]" aria-hidden="true" />
+              </button>
+
+              {authUser && (
+                <button
+                  type="button"
+                  onClick={() => void handleGoogleSignOut()}
+                  className="flex min-h-[56px] w-full items-center justify-center px-5 py-3 text-sm font-extrabold text-[var(--saboro-red)] transition hover:bg-[var(--saboro-surface-alt)] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--saboro-red)]"
+                >
+                  Sair da conta Google
+                </button>
+              )}
             </div>
+
+            <button
+              type="button"
+              onClick={handleSecretStaffTap}
+              aria-label="Versão do aplicativo"
+              className="mt-5 flex min-h-[44px] w-full items-center justify-center text-xs font-semibold text-[var(--saboro-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)]"
+            >
+              Saborô · versão 1.0.0
+            </button>
+
+            {showTermsModal && (
+              <div
+                className="fixed inset-0 z-[85] flex items-end justify-center bg-black/55 px-0 md:items-center md:px-4"
+                onClick={() => setShowTermsModal(false)}
+              >
+                <section
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="terms-modal-title"
+                  onClick={(event) => event.stopPropagation()}
+                  className="w-full max-w-[480px] rounded-t-3xl border border-[var(--saboro-border)] bg-[var(--saboro-surface)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] text-[var(--saboro-text)] shadow-2xl md:rounded-3xl"
+                >
+                  <h2 id="terms-modal-title" className="text-base font-extrabold">Termos e privacidade</h2>
+                  <p className="mt-3 text-sm leading-relaxed text-[var(--saboro-muted)]">
+                    As informações fornecidas no Saborô são usadas para organizar pedidos, facilitar entregas e melhorar o atendimento. Os dados de perfil salvos neste aparelho são compartilhados com o checkout para evitar preenchimento repetido. Ao conectar sua conta Google, pedidos e avatar podem ser sincronizados conforme os recursos disponíveis no aplicativo.
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--saboro-muted)]">
+                    Esta é uma página provisória. O texto jurídico oficial e os canais para solicitações de privacidade ainda precisam ser publicados.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowTermsModal(false)}
+                    className="mt-5 min-h-[44px] w-full rounded-xl bg-[var(--saboro-red)] px-4 py-3 text-sm font-extrabold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)]"
+                  >
+                    Fechar
+                  </button>
+                </section>
+              </div>
+            )}
           </div>
         )}
       </main>
