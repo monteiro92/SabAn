@@ -1,6 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { formatBRL } from '../data/saboroData';
-import { FormularioEntregaSaboro } from './FormularioEntregaSaboro';
 import {
   CardSubType,
   CartState,
@@ -28,17 +27,30 @@ interface CheckoutOverlayProps {
   onToast: (msg: string) => void;
 }
 
-function maskCurrencyInput(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
-  if (!digits) return '';
-  const num = parseInt(digits, 10) / 100;
-  return formatBRL(num);
+const CUSTOMER_STORAGE_KEY = 'saboro_dados_checkout_v1';
+const PIX_KEY = 'pagamento@saboro.app';
+
+function maskPhone(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 11);
+  if (digits.length <= 2) return digits ? '(' + digits : '';
+  if (digits.length <= 6) return '(' + digits.slice(0, 2) + ') ' + digits.slice(2);
+  if (digits.length <= 10) {
+    return '(' + digits.slice(0, 2) + ') ' + digits.slice(2, 6) + '-' + digits.slice(6);
+  }
+  return '(' + digits.slice(0, 2) + ') ' + digits.slice(2, 7) + '-' + digits.slice(7);
 }
 
-function parseCurrencyBRL(formatted: string): number {
-  const clean = formatted.replace(/[^\d,]/g, '').replace(',', '.');
-  const val = parseFloat(clean);
-  return Number.isNaN(val) ? 0 : val;
+function digits(value: string): string {
+  return value.replace(/\D/g, '');
+}
+
+function parseMoney(value: string): number {
+  const parsed = Number(value.replace(/[^\d,]/g, '').replace(',', '.'));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function FieldError({ children }: { children: React.ReactNode }) {
+  return <p className="mt-1 text-[11px] font-bold text-red-600 dark:text-red-400">{children}</p>;
 }
 
 export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
@@ -59,42 +71,74 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
 }) => {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
-  const [address, setAddress] = useState('');
+  const [street, setStreet] = useState('');
+  const [reference, setReference] = useState('');
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('PIX');
   const [needChange, setNeedChange] = useState(false);
-  const [changeForInput, setChangeForInput] = useState('R$ 100,00');
+  const [changeFor, setChangeFor] = useState('');
   const [cardSubType, setCardSubType] = useState<CardSubType>('Crédito');
   const [confirmedOrder, setConfirmedOrder] = useState<OrderRecord | null>(null);
+  const [errors, setErrors] = useState({ name: false, phone: false, street: false });
 
   const restaurant = useMemo(
-    () => stores.find((r) => r.id === cart.restaurantId) || stores[0],
+    () => stores.find((store) => store.id === cart.restaurantId) || stores[0],
     [stores, cart.restaurantId]
   );
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CUSTOMER_STORAGE_KEY) || 'null');
+      if (saved) {
+        setCustomerName(saved.name || '');
+        setCustomerPhone(saved.phone || '');
+        setStreet(saved.street || '');
+        setReference(saved.reference || '');
+      }
+    } catch {
+      // Dados locais inválidos não devem bloquear o checkout.
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        CUSTOMER_STORAGE_KEY,
+        JSON.stringify({
+          name: customerName,
+          phone: customerPhone,
+          street,
+          reference,
+        })
+      );
+    } catch {
+      // O checkout continua funcional mesmo sem armazenamento local.
+    }
+  }, [customerName, customerPhone, street, reference]);
 
   const subtotal = useMemo(
     () => cart.items.reduce((sum, item) => sum + item.price * item.qty, 0),
     [cart.items]
   );
 
-  const deliveryFee = restaurant.deliveryFee + neighborhood.extraFee;
+  const deliveryFee = (restaurant?.deliveryFee || 0) + neighborhood.extraFee;
 
   const couponEligibility = useMemo(() => {
     if (!activeCoupon || cart.items.length === 0) {
       return { applied: false, discount: 0, reason: '' };
     }
-    if (activeCoupon.restaurantId !== 'all' && activeCoupon.restaurantId !== restaurant.id) {
+    if (activeCoupon.restaurantId !== 'all' && activeCoupon.restaurantId !== restaurant?.id) {
       return {
         applied: false,
         discount: 0,
-        reason: `Cupom ${activeCoupon.code} válido apenas para ${activeCoupon.storeTitle}`,
+        reason: 'Este cupom não é válido para esta loja.',
       };
     }
     if (subtotal < activeCoupon.minOrder) {
       return {
         applied: false,
         discount: 0,
-        reason: `Mínimo de ${formatBRL(activeCoupon.minOrder)} para usar ${activeCoupon.code}`,
+        reason: 'Pedido mínimo de ' + formatBRL(activeCoupon.minOrder) + ' para usar este cupom.',
       };
     }
     const discount =
@@ -102,60 +146,53 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
         ? (subtotal * activeCoupon.value) / 100
         : Math.min(activeCoupon.value, subtotal);
     return { applied: true, discount, reason: '' };
-  }, [activeCoupon, cart.items.length, restaurant.id, subtotal]);
+  }, [activeCoupon, cart.items.length, restaurant?.id, subtotal]);
 
   const total = Math.max(0, subtotal - couponEligibility.discount + deliveryFee);
-
-  const changeForValue = parseCurrencyBRL(changeForInput);
+  const changeForValue = parseMoney(changeFor);
   const changeReturn = needChange ? Math.max(0, changeForValue - total) : 0;
 
   const paymentSummaryText = useMemo(() => {
-    if (paymentMethod === 'PIX') return 'PIX (Chave: pagamento@saboro.app)';
-    if (paymentMethod === 'Cartão') return `Cartão na Entrega (${cardSubType})`;
-    if (!needChange) return 'Dinheiro (Não precisa de troco)';
-    if (changeForValue > total) {
-      return `Dinheiro (Troco para ${formatBRL(changeForValue)} • Levar ${formatBRL(changeReturn)})`;
-    }
-    return `Dinheiro (Troco para ${changeForInput || 'combinar'})`;
-  }, [paymentMethod, cardSubType, needChange, changeForValue, total, changeReturn, changeForInput]);
+    if (paymentMethod === 'PIX') return 'PIX (Chave: ' + PIX_KEY + ')';
+    if (paymentMethod === 'Cartão') return 'Cartão na entrega (' + cardSubType + ')';
+    if (!needChange) return 'Dinheiro (sem necessidade de troco)';
+    return 'Dinheiro (troco para ' + formatBRL(changeForValue) + ')';
+  }, [paymentMethod, cardSubType, needChange, changeForValue]);
 
   const whatsappMessage = useMemo(() => {
     const itemLines = cart.items
-      .map((i) => `• ${i.qty}x ${i.name} (${formatBRL(i.price * i.qty)})`)
+      .map((item) => '• ' + item.qty + 'x ' + item.name + ' (' + formatBRL(item.price * item.qty) + ')')
       .join('\n');
-
     const lines = [
-      `🍔 *NOVO PEDIDO - SABORÔ.*`,
-      `🏪 *Loja:* ${restaurant.name}`,
-      ``,
-      `📋 *Itens do Pedido:*`,
+      '*NOVO PEDIDO – SABORÔ*',
+      '🏪 *Loja:* ' + (restaurant?.name || 'Saborô'),
+      '',
+      '📋 *Itens do Pedido:*',
       itemLines || '• Sacola vazia',
-      ``,
-      `💵 *Subtotal:* ${formatBRL(subtotal)}`,
+      '',
+      '💰 *Subtotal:* ' + formatBRL(subtotal),
     ];
 
     if (couponEligibility.applied && activeCoupon) {
-      lines.push(`🎟️ *Desconto (${activeCoupon.code}):* -${formatBRL(couponEligibility.discount)}`);
+      lines.push('🏷️ *Desconto (' + activeCoupon.code + '):* −' + formatBRL(couponEligibility.discount));
     }
 
     lines.push(
-      `🛵 *Entrega (${neighborhood.label}):* ${deliveryFee === 0 ? 'Grátis' : formatBRL(deliveryFee)}`,
-      `✅ *Total a Pagar:* ${formatBRL(total)}`,
-      ``,
-      `👤 *Cliente:* ${customerName.trim() || 'Não informado'}`,
-      `📱 *WhatsApp:* ${customerPhone.trim() || 'Não informado'}`,
-      `📍 *Endereço:* ${address.trim() || 'Não informado'} (${neighborhood.cityState})`,
-      `💳 *Pagamento:* ${paymentSummaryText}`
+      '🛵 *Entrega (' + neighborhood.label + '):* ' + (deliveryFee === 0 ? 'Grátis' : formatBRL(deliveryFee)),
+      '✅ *Total a Pagar:* ' + formatBRL(total),
+      '',
+      '👤 *Cliente:* ' + (customerName.trim() || '—'),
+      '📱 *WhatsApp:* ' + (customerPhone.trim() || '—'),
+      '📍 *Endereço:* ' + (street.trim() || '—') + ' (' + neighborhood.label + ', ' + neighborhood.cityState + ')'
     );
 
-    if (notes.trim()) {
-      lines.push(`📝 *Observações:* ${notes.trim()}`);
-    }
-
+    if (reference.trim()) lines.push('🧭 *Referência:* ' + reference.trim());
+    if (notes.trim()) lines.push('📝 *Observações:* ' + notes.trim());
+    lines.push('💳 *Pagamento:* ' + paymentSummaryText);
     return lines.join('\n');
   }, [
     cart.items,
-    restaurant.name,
+    restaurant?.name,
     subtotal,
     couponEligibility,
     activeCoupon,
@@ -164,34 +201,45 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
     total,
     customerName,
     customerPhone,
-    address,
-    paymentSummaryText,
+    street,
+    reference,
     notes,
+    paymentSummaryText,
   ]);
 
-  const whatsappUrl = useMemo(() => {
-    return `https://wa.me/${restaurant.whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`;
-  }, [restaurant.whatsappNumber, whatsappMessage]);
+  const whatsappUrl = useMemo(
+    () => 'https://wa.me/' + (restaurant?.whatsappNumber || '') + '?text=' + encodeURIComponent(whatsappMessage),
+    [restaurant?.whatsappNumber, whatsappMessage]
+  );
 
   if (!isOpen && !confirmedOrder) return null;
+  if (!restaurant) return null;
 
   const handleConfirmOrder = () => {
+    const nextErrors = {
+      name: customerName.trim().length < 2,
+      phone: digits(customerPhone).length !== 10 && digits(customerPhone).length !== 11,
+      street: street.trim().length < 3,
+    };
+    setErrors(nextErrors);
+
     if (cart.items.length === 0) {
-      onToast('Adicione pelo menos 1 item na sacola!');
+      onToast('Adicione pelo menos um item à sacola.');
       return;
     }
-    if (!customerName.trim() || customerPhone.replace(/\D/g, '').length < 10 || !address.trim()) {
-      onToast('Preencha nome, WhatsApp e endereço completo.');
+    if (nextErrors.name || nextErrors.phone || nextErrors.street) {
+      onToast('Confira os campos obrigatórios para continuar.');
       return;
     }
     if (paymentMethod === 'Dinheiro' && needChange && changeForValue <= total) {
-      onToast('Informe um valor para troco maior que o total.');
+      onToast('Informe um valor de troco maior que o total do pedido.');
       return;
     }
 
-    const orderNum = `SB-${Math.floor(1000 + Math.random() * 9000)}`;
-    const newOrder: OrderRecord = {
-      id: orderNum,
+    const orderId = 'SB-' + Math.floor(1000 + Math.random() * 9000);
+    const completeAddress = [street.trim(), reference.trim()].filter(Boolean).join(' — ');
+    const order: OrderRecord = {
+      id: orderId,
       restaurantId: restaurant.id,
       restaurantName: restaurant.name,
       items: [...cart.items],
@@ -199,8 +247,8 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
       discount: couponEligibility.discount,
       deliveryFee,
       total,
-      neighborhood: neighborhood.label,
-      address: address.trim(),
+      neighborhood: neighborhood.label + ', ' + neighborhood.cityState,
+      address: completeAddress,
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       paymentLabel: paymentSummaryText,
@@ -211,76 +259,52 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
       couponCode: couponEligibility.applied ? activeCoupon?.code : undefined,
     };
 
-    onOrderConfirmed(newOrder);
-    setConfirmedOrder(newOrder);
+    onOrderConfirmed(order);
+    setConfirmedOrder(order);
   };
 
-  // Tela de Confirmação após Enviar Pedido
   if (confirmedOrder) {
     return (
-      <div className="fixed inset-0 mx-auto w-full max-w-[480px] md:max-w-[560px] md:my-6 md:rounded-3xl bg-[var(--saboro-surface)] text-[var(--saboro-text)] border border-[var(--saboro-border)] z-50 flex flex-col overflow-y-auto no-scrollbar px-5 pt-8 pb-8 shadow-2xl">
-        <div className="flex flex-col items-center text-center">
-          <div className="w-20 h-20 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4 shadow-inner">
-            <svg className="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-full">
-            Pedido #{confirmedOrder.id} registrado
-          </span>
-          <h2 className="text-2xl font-extrabold text-[var(--saboro-text)] mt-3 leading-tight">
-            Pronto para enviar no WhatsApp!
-          </h2>
-          <p className="text-xs text-[var(--saboro-muted)] mt-1.5 max-w-xs leading-relaxed">
-            Seu pedido em <strong className="text-[var(--saboro-text)]">{confirmedOrder.restaurantName}</strong> foi salvo em Meus Pedidos. Toque abaixo para abrir a conversa com o restaurante.
-          </p>
-        </div>
-
-        {/* Resumo Compacto */}
-        <div className="mt-5 p-4 rounded-2xl bg-[var(--saboro-surface-alt)] border border-[var(--saboro-border)] space-y-2 text-xs">
-          <div className="flex items-center justify-between font-bold text-[var(--saboro-muted)]">
+      <div className="fixed inset-0 z-[70] mx-auto flex w-full max-w-[600px] flex-col items-center overflow-y-auto border border-[var(--saboro-border)] bg-[var(--saboro-bg)] px-5 pb-8 pt-[calc(2rem+env(safe-area-inset-top,0px))] text-[var(--saboro-text)] shadow-2xl md:my-4 md:rounded-3xl">
+        <div className="mt-8 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500 text-4xl font-black text-white">✓</div>
+        <span className="mt-4 rounded-xl bg-emerald-500/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+          Pedido #{confirmedOrder.id} registrado
+        </span>
+        <h1 className="mt-3 text-center text-2xl font-black">Pedido pronto!</h1>
+        <p className="mt-2 max-w-xs text-center text-sm font-semibold text-[var(--saboro-muted)]">
+          Seu pedido foi registrado em Meus Pedidos. Agora abra o WhatsApp para enviar os detalhes à loja.
+        </p>
+        <div className="mt-6 w-full rounded-2xl border border-[var(--saboro-border)] bg-[var(--saboro-surface)] p-4">
+          <div className="flex items-center justify-between text-sm font-bold text-[var(--saboro-muted)]">
             <span>Total do pedido</span>
-            <span className="text-base font-extrabold text-[var(--saboro-text)] tabular-nums">
-              {formatBRL(confirmedOrder.total)}
-            </span>
+            <strong className="text-lg text-[var(--saboro-text)]">{formatBRL(confirmedOrder.total)}</strong>
           </div>
-          <div className="flex items-center justify-between text-[var(--saboro-muted)]">
-            <span>Pagamento</span>
-            <span className="font-bold text-[var(--saboro-text)] text-right">{confirmedOrder.paymentLabel}</span>
+          <div className="mt-3 flex items-start justify-between gap-3 border-t border-[var(--saboro-border)] pt-3 text-xs">
+            <span className="text-[var(--saboro-muted)]">Pagamento</span>
+            <strong className="text-right">{confirmedOrder.paymentLabel}</strong>
           </div>
-          <div className="flex items-center justify-between text-[var(--saboro-muted)]">
-            <span>Entrega</span>
-            <span className="font-semibold text-[var(--saboro-text)] text-right truncate max-w-[60%]">
-              {confirmedOrder.address}
-            </span>
+          <div className="mt-2 flex items-start justify-between gap-3 text-xs">
+            <span className="text-[var(--saboro-muted)]">Entrega</span>
+            <strong className="max-w-[65%] text-right">{confirmedOrder.address}</strong>
           </div>
         </div>
-
-        {/* Prévia da Mensagem */}
-        <div className="mt-4 bg-[#ECE5DD] dark:bg-[#1F2C34] p-3 rounded-2xl">
-          <div className="bg-[#DCF8C6] dark:bg-[#005C4B] text-gray-900 dark:text-white p-3 rounded-2xl rounded-tr-none text-[11px] leading-relaxed whitespace-pre-line font-medium">
-            {confirmedOrder.whatsappMessage}
-          </div>
-        </div>
-
-        <div className="mt-5 space-y-2.5">
+        <pre className="mt-4 w-full whitespace-pre-wrap rounded-2xl bg-[#DCF8C6] p-4 text-xs font-semibold leading-relaxed text-[#17351F] dark:bg-[#174D3E] dark:text-white">{confirmedOrder.whatsappMessage}</pre>
+        <div className="mt-5 w-full space-y-2.5">
           <a
             href={confirmedOrder.whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full py-3.5 px-5 rounded-2xl bg-[#25D366] hover:bg-[#1EBE5D] active:scale-[0.98] transition text-white font-extrabold text-sm shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 min-h-[48px]"
+            className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#22B455] px-4 text-sm font-black text-white shadow-lg shadow-emerald-500/20 active:scale-[0.99]"
           >
-            <span>Abrir WhatsApp do Restaurante</span>
+            Enviar pedido no WhatsApp
           </a>
-
           <button
             type="button"
             onClick={() => onCopyText(confirmedOrder.whatsappMessage, 'Mensagem do pedido copiada!')}
-            className="w-full py-3 px-4 rounded-2xl bg-[var(--saboro-surface-alt)] hover:brightness-95 text-[var(--saboro-text)] font-extrabold text-xs transition min-h-[44px]"
+            className="min-h-11 w-full rounded-2xl bg-[var(--saboro-surface-alt)] px-4 text-xs font-extrabold"
           >
-            Copiar texto do pedido
+            Copiar mensagem do pedido
           </button>
-
           <button
             type="button"
             onClick={() => {
@@ -288,443 +312,249 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
               onClose();
               onGoToOrders();
             }}
-            className="w-full py-3 px-4 rounded-2xl bg-[var(--saboro-red)] hover:brightness-95 text-white font-extrabold text-xs transition min-h-[44px]"
+            className="min-h-12 w-full rounded-2xl bg-[var(--saboro-red)] px-4 text-sm font-extrabold text-white"
           >
-            Acompanhar em Meus Pedidos
+            Ver em Meus Pedidos
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmedOrder(null)}
+            className="w-full py-2 text-xs font-bold text-[var(--saboro-muted)]"
+          >
+            Voltar ao checkout
           </button>
         </div>
       </div>
     );
   }
 
+  const cardClass = 'rounded-[20px] border border-[var(--saboro-border)] bg-[var(--saboro-surface)] p-4 shadow-sm';
+  const fieldClass = 'h-12 w-full rounded-[14px] border-2 border-transparent bg-[var(--saboro-surface-alt)] px-3.5 text-sm font-semibold text-[var(--saboro-text)] outline-none transition placeholder:text-[var(--saboro-muted)]/70 focus:border-[var(--saboro-red)]';
+  const labelClass = 'mb-1.5 block text-[11px] font-extrabold text-[var(--saboro-muted)]';
+
   return (
-    <div className="fixed inset-0 mx-auto w-full max-w-[480px] md:max-w-[600px] md:my-4 md:rounded-3xl bg-[var(--saboro-bg)] text-[var(--saboro-text)] border border-[var(--saboro-border)] z-50 flex flex-col overflow-hidden shadow-2xl">
-      {/* Cabeçalho */}
-      <header className="bg-[var(--saboro-surface)] px-4 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-3.5 border-b border-[var(--saboro-border)] flex items-center justify-between shrink-0">
+    <div className="fixed inset-0 z-[60] mx-auto flex w-full max-w-[600px] flex-col overflow-hidden border border-[var(--saboro-border)] bg-[var(--saboro-bg)] text-[var(--saboro-text)] shadow-2xl md:my-4 md:rounded-3xl">
+      <header className="z-10 flex shrink-0 items-center gap-3 border-b border-[var(--saboro-border)] bg-[var(--saboro-surface)] px-4 pb-3 pt-[calc(10px+env(safe-area-inset-top,0px))]">
         <button
           type="button"
           onClick={onClose}
           aria-label="Voltar"
-          className="w-10 h-10 rounded-full bg-[var(--saboro-surface-alt)] hover:brightness-95 text-[var(--saboro-text)] flex items-center justify-center font-extrabold text-sm active:scale-90 transition"
+          className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--saboro-surface-alt)] text-xl font-black"
         >
-          &lt;
+          ‹
         </button>
-        <div className="text-center">
-          <h2 className="text-base font-extrabold text-[var(--saboro-text)] leading-none">Finalizar Compra</h2>
-          <p className="text-[11px] text-[var(--saboro-muted)] font-semibold mt-0.5">{restaurant.name}</p>
+        <div className="min-w-0 flex-1 text-center leading-tight">
+          <h1 className="text-base font-black">Finalizar Compra</h1>
+          <p className="mt-0.5 truncate text-[11px] font-semibold text-[var(--saboro-muted)]">{restaurant.name}</p>
         </div>
         <button
           type="button"
-          onClick={() => {
-            onClose();
-            onOpenCouponsTab();
-          }}
-          className="px-3 py-2 rounded-full bg-red-50 dark:bg-red-950/45 text-[var(--saboro-red)] text-[11px] font-extrabold active:scale-95 transition min-h-[38px]"
+          onClick={onOpenCouponsTab}
+          className="rounded-xl bg-[var(--saboro-red)]/10 px-3 py-2 text-xs font-extrabold text-[var(--saboro-red)]"
         >
-          🎟️ Cupom
+          Cupom
         </button>
       </header>
 
-      {/* Conteúdo Rolável */}
-      <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-4 pb-28 space-y-4">
-        {/* 1. Resumo da Sacola */}
-        <div className="bg-[var(--saboro-surface)] rounded-3xl p-4 shadow-sm border border-[var(--saboro-border)]">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-extrabold text-[var(--saboro-text)]">Resumo da Sacola</h3>
-            <button
-              type="button"
-              onClick={onClose}
-              className="text-xs font-extrabold text-[var(--saboro-red)] hover:underline"
-            >
+      <div className="flex-1 space-y-3 overflow-y-auto px-3.5 pb-32 pt-3">
+        <section className={cardClass}>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-base font-black">Resumo da Sacola</h2>
+            <button type="button" onClick={onClose} className="text-xs font-extrabold text-[var(--saboro-red)]">
               + Adicionar itens
             </button>
           </div>
 
           {cart.items.length === 0 ? (
-            <div className="py-6 text-center">
-              <p className="text-sm font-bold text-[var(--saboro-muted)]">Sua sacola está vazia</p>
-              <button
-                type="button"
-                onClick={onClose}
-                className="mt-3 px-4 py-2 rounded-full bg-[var(--saboro-red)] text-white text-xs font-extrabold"
-              >
-                Explorar cardápios
-              </button>
-            </div>
+            <p className="py-5 text-center text-sm font-bold text-[var(--saboro-muted)]">Sua sacola está vazia.</p>
           ) : (
             <>
-              <div className="space-y-2.5">
+              <div className="divide-y divide-[var(--saboro-border)]">
                 {cart.items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-3 py-2 border-b border-[var(--saboro-border)] last:border-none"
-                  >
+                  <div key={item.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-1">
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-extrabold text-[var(--saboro-text)] truncate">{item.name}</p>
-                      <p className="text-[11px] font-bold text-[var(--saboro-muted)] mt-0.5 tabular-nums">
-                        {formatBRL(item.price)} un. • {formatBRL(item.price * item.qty)}
+                      <p className="truncate text-sm font-extrabold">{item.name}</p>
+                      <p className="mt-0.5 text-xs font-semibold text-[var(--saboro-muted)]">
+                        {formatBRL(item.price)} un. · {formatBRL(item.price * item.qty)} total
                       </p>
                     </div>
-                    <div className="flex items-center gap-1.5 bg-[var(--saboro-surface-alt)] rounded-xl p-1 shrink-0">
+                    <div className="flex shrink-0 items-center gap-1 rounded-xl border border-[var(--saboro-border)] p-1">
                       <button
                         type="button"
+                        aria-label={'Diminuir quantidade de ' + item.name}
                         onClick={() => onUpdateQty(item.id, -1)}
-                        className="w-7 h-7 rounded-lg bg-[var(--saboro-surface)] text-[var(--saboro-text)] font-extrabold text-xs flex items-center justify-center shadow-xs"
-                      >
-                        -
-                      </button>
-                      <span className="w-5 text-center text-xs font-extrabold text-[var(--saboro-text)] tabular-nums">
-                        {item.qty}
-                      </span>
+                        className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--saboro-surface-alt)] text-lg font-black"
+                      >−</button>
+                      <span className="min-w-6 text-center text-sm font-black tabular-nums">{item.qty}</span>
                       <button
                         type="button"
+                        aria-label={'Aumentar quantidade de ' + item.name}
                         onClick={() => onUpdateQty(item.id, 1)}
-                        className="w-7 h-7 rounded-lg bg-[var(--saboro-red)] text-white font-extrabold text-xs flex items-center justify-center"
-                      >
-                        +
-                      </button>
+                        className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--saboro-red)] text-lg font-black text-white"
+                      >+</button>
                     </div>
                   </div>
                 ))}
               </div>
 
-              {/* Aviso sobre cupom */}
-              {activeCoupon && !couponEligibility.applied && couponEligibility.reason && (
-                <div className="mt-3 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-[11px] font-semibold text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
-                  <span>{couponEligibility.reason}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onOpenCouponsTab();
-                    }}
-                    className="text-[var(--saboro-red)] font-extrabold shrink-0"
-                  >
-                    Trocar
-                  </button>
-                </div>
-              )}
-
-              {/* Totais */}
-              <div className="mt-3 pt-3 border-t border-[var(--saboro-border)] space-y-1.5 text-xs tabular-nums">
-                <div className="flex justify-between text-[var(--saboro-muted)]">
-                  <span>Subtotal</span>
-                  <span className="font-bold text-[var(--saboro-text)]">{formatBRL(subtotal)}</span>
-                </div>
+              <div className="mt-3 border-t border-dashed border-[var(--saboro-border)] pt-3 text-sm">
+                <div className="flex justify-between text-[var(--saboro-muted)]"><span>Subtotal</span><strong className="text-[var(--saboro-text)]">{formatBRL(subtotal)}</strong></div>
                 {couponEligibility.applied && activeCoupon && (
-                  <div className="flex justify-between text-[var(--saboro-green)] font-bold">
-                    <span>Cupom {activeCoupon.code}</span>
-                    <span>-{formatBRL(couponEligibility.discount)}</span>
+                  <div className="mt-2 flex justify-between font-bold text-emerald-600 dark:text-emerald-400">
+                    <span>Desconto · {activeCoupon.code}</span><strong>−{formatBRL(couponEligibility.discount)}</strong>
                   </div>
                 )}
-                <div className="flex justify-between text-[var(--saboro-muted)]">
-                  <span>Taxa de entrega ({neighborhood.label})</span>
-                  <span className="font-bold text-[var(--saboro-green)]">
+                <div className="mt-2 flex justify-between text-[var(--saboro-muted)]">
+                  <span>Taxa de entrega</span>
+                  <strong className={deliveryFee === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--saboro-text)]'}>
                     {deliveryFee === 0 ? 'Grátis' : formatBRL(deliveryFee)}
-                  </span>
+                  </strong>
                 </div>
-                <div className="flex justify-between text-sm font-extrabold text-[var(--saboro-text)] pt-1.5 border-t border-[var(--saboro-border)]">
-                  <span>Total</span>
-                  <span>{formatBRL(total)}</span>
+                <div className="mt-3 flex justify-between border-t border-dashed border-[var(--saboro-border)] pt-3 text-base font-black">
+                  <span>Total</span><strong>{formatBRL(total)}</strong>
                 </div>
               </div>
             </>
           )}
-        </div>
 
-        {/* 2. Entrega e Dados do Cliente */}
-        <div className="space-y-3">
-          <FormularioEntregaSaboro
-            dadosIniciais={{
-              nome: customerName,
-              whatsapp: customerPhone,
-              bairroCidade: neighborhood.label,
-              enderecoNumero: address,
-            }}
-            onOpenNeighborhoodModal={onOpenNeighborhoodModal}
-            onAlterarDados={(dados) => {
-              setCustomerName(dados.nome);
-              setCustomerPhone(dados.whatsapp);
-              setAddress(
-                [dados.enderecoNumero.trim(), dados.referencia.trim()]
-                  .filter(Boolean)
-                  .join(' - ')
+          <div className="mt-3 rounded-xl bg-[var(--saboro-surface-alt)] p-3">
+            {activeCoupon && couponEligibility.applied ? (
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-emerald-600 dark:text-emerald-400">Cupom {activeCoupon.code} aplicado</span>
+                <button type="button" onClick={onOpenCouponsTab} className="font-extrabold text-[var(--saboro-red)]">Trocar</button>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-[var(--saboro-muted)]">{couponEligibility.reason || 'Tem um cupom de desconto?'}</span>
+                <button type="button" onClick={onOpenCouponsTab} className="shrink-0 font-extrabold text-[var(--saboro-red)]">Ver cupons</button>
+              </div>
+            )}
+          </div>
+          {coupons.length === 0 && (
+            <p className="mt-2 text-[10px] font-semibold text-[var(--saboro-muted)]">Nenhum cupom disponível no momento.</p>
+          )}
+        </section>
+
+        <section className={cardClass}>
+          <h2 className="mb-3 text-base font-black">Entrega e Seus Dados</h2>
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className={labelClass} htmlFor="checkout-name">Seu nome *</label>
+              <input id="checkout-name" autoComplete="name" value={customerName} onChange={(event) => { setCustomerName(event.target.value); setErrors((old) => ({ ...old, name: false })); }} placeholder="Ex: Maria Silva" className={fieldClass} aria-invalid={errors.name} />
+              {errors.name && <FieldError>Informe seu nome.</FieldError>}
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="checkout-phone">WhatsApp *</label>
+              <input id="checkout-phone" type="tel" inputMode="tel" autoComplete="tel" value={customerPhone} onChange={(event) => { setCustomerPhone(maskPhone(event.target.value)); setErrors((old) => ({ ...old, phone: false })); }} placeholder="(99) 99999-9999" className={fieldClass} aria-invalid={errors.phone} />
+              {errors.phone && <FieldError>Informe um WhatsApp com DDD.</FieldError>}
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <label className={labelClass}>Bairro / Cidade *</label>
+            <button type="button" onClick={onOpenNeighborhoodModal} className="flex h-12 w-full items-center justify-between rounded-[14px] bg-[var(--saboro-surface-alt)] px-3.5 text-left text-sm font-bold">
+              <span className="truncate">{neighborhood.label}, {neighborhood.cityState}</span>
+              <span className="ml-2 shrink-0 text-xs font-extrabold text-[var(--saboro-red)]">Alterar</span>
+            </button>
+            <div className="mt-2 flex items-center gap-2 rounded-xl bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+              <span aria-hidden="true">◷</span> Entrega estimada: {restaurant.eta || 'Consulte a loja'}
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <label className={labelClass} htmlFor="checkout-street">Rua e número *</label>
+            <input id="checkout-street" autoComplete="street-address" value={street} onChange={(event) => { setStreet(event.target.value); setErrors((old) => ({ ...old, street: false })); }} placeholder="Ex: Rua Principal, 120" className={fieldClass} aria-invalid={errors.street} />
+            {errors.street && <FieldError>Informe a rua e o número.</FieldError>}
+          </div>
+
+          <div className="mt-3">
+            <label className={labelClass} htmlFor="checkout-reference">Ponto de referência (opcional)</label>
+            <input id="checkout-reference" autoComplete="address-line2" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Ex: Próximo à praça / portão preto" className={fieldClass} />
+          </div>
+
+          <div className="mt-3">
+            <label className={labelClass} htmlFor="checkout-notes">Observações do pedido (opcional)</label>
+            <input id="checkout-notes" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Ex: Sem cebola, capricha no molho" className={fieldClass} />
+          </div>
+        </section>
+
+        <section className={cardClass}>
+          <h2 className="mb-3 text-base font-black">Forma de Pagamento</h2>
+          <div className="space-y-2">
+            {([
+              { value: 'PIX', icon: '💠', title: 'PIX', detail: 'Copie a chave PIX ou envie o pedido pelo WhatsApp', tag: 'APROVAÇÃO RÁPIDA' },
+              { value: 'Dinheiro', icon: '💵', title: 'Dinheiro', detail: 'Pagamento em espécie na entrega' },
+              { value: 'Cartão', icon: '💳', title: 'Cartão na Entrega', detail: 'Maquininha levada pelo entregador' },
+            ] as const).map((option) => {
+              const selected = paymentMethod === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setPaymentMethod(option.value)}
+                  className={'flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition ' + (selected ? 'border-[var(--saboro-red)] bg-[var(--saboro-red)]/5' : 'border-[var(--saboro-border)]')}
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--saboro-surface-alt)] text-xl">{option.icon}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-extrabold">{option.title}{option.tag && <span className="ml-1.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 align-middle text-[9px] font-black text-emerald-600 dark:text-emerald-400">{option.tag}</span>}</span>
+                    <span className="mt-0.5 block text-[11px] font-semibold text-[var(--saboro-muted)]">{option.detail}</span>
+                  </span>
+                  <span className={'h-5 w-5 shrink-0 rounded-full border-2 ' + (selected ? 'border-[6px] border-[var(--saboro-red)]' : 'border-[var(--saboro-border)]')} />
+                </button>
               );
-            }}
-          />
-          <div className="bg-[var(--saboro-surface)] rounded-3xl p-4 shadow-sm border border-[var(--saboro-border)]">
-            <label className="block text-[11px] font-bold text-[var(--saboro-muted)] mb-1" htmlFor="entrega-observacoes">
-              Observações do pedido (opcional)
-            </label>
-            <input
-              id="entrega-observacoes"
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Ex: Sem cebola, caprichar no molho..."
-              className="w-full px-3.5 py-2.5 rounded-2xl bg-[var(--saboro-surface-alt)] border border-[var(--saboro-border)] text-xs font-semibold text-[var(--saboro-text)] placeholder:text-[var(--saboro-muted)]/75 focus:outline-none focus:border-[var(--saboro-red)]"
-            />
+            })}
           </div>
-        </div>
 
-        {/* 3. Forma de Pagamento */}
-        <div className="bg-[var(--saboro-surface)] rounded-3xl p-4 shadow-sm border border-[var(--saboro-border)]">
-          <h3 className="text-sm font-extrabold text-[var(--saboro-text)] mb-3">Forma de Pagamento</h3>
-          <div className="space-y-2.5">
-            {/* PIX */}
-            <div
-              onClick={() => setPaymentMethod('PIX')}
-              className={`p-3.5 rounded-2xl border-2 cursor-pointer transition ${
-                paymentMethod === 'PIX'
-                  ? 'border-[var(--saboro-red)] bg-red-50/40 dark:bg-red-950/25'
-                  : 'border-[var(--saboro-border)] bg-[var(--saboro-surface)] hover:border-[var(--saboro-muted)]/50'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center text-lg font-extrabold shrink-0">
-                    ❖
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <p className="text-xs font-extrabold text-[var(--saboro-text)]">PIX</p>
-                      <span className="bg-emerald-500 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase">
-                        Aprovação rápida
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-[var(--saboro-muted)] mt-0.5">
-                      Copie a chave PIX agora ou receba no WhatsApp
-                    </p>
-                  </div>
-                </div>
-                <div
-                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                    paymentMethod === 'PIX' ? 'border-[var(--saboro-red)]' : 'border-[var(--saboro-border)]'
-                  }`}
-                >
-                  {paymentMethod === 'PIX' && <div className="w-2.5 h-2.5 rounded-full bg-[var(--saboro-red)]" />}
-                </div>
-              </div>
-
-              {paymentMethod === 'PIX' && (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="mt-3 pt-2.5 border-t border-red-100 dark:border-red-900/40 flex items-center justify-between gap-2 bg-[var(--saboro-surface)] px-3 py-2 rounded-xl border border-[var(--saboro-border)]"
-                >
-                  <div className="truncate">
-                    <p className="text-[10px] font-bold text-[var(--saboro-muted)] uppercase">Chave PIX Oficial</p>
-                    <p className="text-xs font-extrabold text-[var(--saboro-text)] truncate">
-                      pagamento@saboro.app
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onCopyText('pagamento@saboro.app', 'Chave PIX copiada!')}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold shrink-0 active:scale-95 transition"
-                  >
-                    Copiar Chave
-                  </button>
-                </div>
-              )}
+          {paymentMethod === 'PIX' && (
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-[var(--saboro-surface-alt)] p-3">
+              <span className="min-w-0 truncate text-xs font-extrabold">{PIX_KEY}</span>
+              <button type="button" onClick={() => onCopyText(PIX_KEY, 'Chave PIX copiada!')} className="shrink-0 rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-extrabold text-white">Copiar chave</button>
             </div>
+          )}
 
-            {/* Dinheiro */}
-            <div
-              onClick={() => setPaymentMethod('Dinheiro')}
-              className={`p-3.5 rounded-2xl border-2 cursor-pointer transition ${
-                paymentMethod === 'Dinheiro'
-                  ? 'border-[var(--saboro-red)] bg-red-50/40 dark:bg-red-950/25'
-                  : 'border-[var(--saboro-border)] bg-[var(--saboro-surface)] hover:border-[var(--saboro-muted)]/50'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center text-lg shrink-0">
-                    💵
-                  </div>
-                  <div>
-                    <p className="text-xs font-extrabold text-[var(--saboro-text)]">Dinheiro</p>
-                    <p className="text-[11px] text-[var(--saboro-muted)] mt-0.5">Pagamento em espécie na entrega</p>
-                  </div>
-                </div>
-                <div
-                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                    paymentMethod === 'Dinheiro' ? 'border-[var(--saboro-red)]' : 'border-[var(--saboro-border)]'
-                  }`}
-                >
-                  {paymentMethod === 'Dinheiro' && (
-                    <div className="w-2.5 h-2.5 rounded-full bg-[var(--saboro-red)]" />
-                  )}
-                </div>
-              </div>
-
-              {paymentMethod === 'Dinheiro' && (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="mt-3 pt-3 border-t border-[var(--saboro-border)] space-y-2.5"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-[var(--saboro-text)]">Precisa de troco?</span>
-                    <div className="flex items-center gap-1.5 bg-[var(--saboro-surface-alt)] p-1 rounded-xl">
-                      <button
-                        type="button"
-                        onClick={() => setNeedChange(false)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${
-                          !needChange ? 'bg-[var(--saboro-surface)] text-[var(--saboro-text)] shadow-xs' : 'text-[var(--saboro-muted)]'
-                        }`}
-                      >
-                        Não preciso
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setNeedChange(true)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${
-                          needChange ? 'bg-[var(--saboro-surface)] text-[var(--saboro-text)] shadow-xs' : 'text-[var(--saboro-muted)]'
-                        }`}
-                      >
-                        Sim, troco
-                      </button>
-                    </div>
-                  </div>
-
-                  {needChange && (
-                    <div>
-                      <label className="block text-[11px] font-bold text-[var(--saboro-muted)] mb-1">
-                        Vai pagar com qual nota/valor?
-                      </label>
-                      <input
-                        type="text"
-                        value={changeForInput}
-                        onChange={(e) => setChangeForInput(maskCurrencyInput(e.target.value))}
-                        placeholder="R$ 50,00"
-                        className="w-full px-3.5 py-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700/60 text-xs font-extrabold text-[var(--saboro-text)] focus:outline-none focus:border-[var(--saboro-red)] tabular-nums"
-                      />
-                      <p className="text-[11px] font-extrabold text-[var(--saboro-green)] mt-1.5 tabular-nums">
-                        {changeForValue > total
-                          ? `Troco que o entregador vai levar: ${formatBRL(changeReturn)}`
-                          : 'Informe um valor maior que o total do pedido'}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
+          {paymentMethod === 'Dinheiro' && (
+            <div className="mt-2 rounded-xl bg-[var(--saboro-surface-alt)] p-3">
+              <label className={labelClass} htmlFor="checkout-change">Troco para quanto? (opcional)</label>
+              <input id="checkout-change" inputMode="decimal" value={changeFor} onChange={(event) => setChangeFor(event.target.value)} placeholder="Ex: 50,00" className={fieldClass} disabled={!needChange} />
+              <label className="mt-2 flex items-center gap-2 text-xs font-bold">
+                <input type="checkbox" checked={!needChange} onChange={(event) => setNeedChange(!event.target.checked)} className="h-4 w-4 accent-[var(--saboro-red)]" />
+                Não preciso de troco
+              </label>
+              {needChange && changeForValue > total && <p className="mt-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">Troco: {formatBRL(changeReturn)}</p>}
             </div>
+          )}
 
-            {/* Cartão na Entrega */}
-            <div
-              onClick={() => setPaymentMethod('Cartão')}
-              className={`p-3.5 rounded-2xl border-2 cursor-pointer transition ${
-                paymentMethod === 'Cartão'
-                  ? 'border-[var(--saboro-red)] bg-red-50/40 dark:bg-red-950/25'
-                  : 'border-[var(--saboro-border)] bg-[var(--saboro-surface)] hover:border-[var(--saboro-muted)]/50'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 flex items-center justify-center text-lg shrink-0">
-                    💳
-                  </div>
-                  <div>
-                    <p className="text-xs font-extrabold text-[var(--saboro-text)]">Cartão na Entrega</p>
-                    <p className="text-[11px] text-[var(--saboro-muted)] mt-0.5">
-                      Maquininha levada pelo entregador
-                    </p>
-                  </div>
-                </div>
-                <div
-                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                    paymentMethod === 'Cartão' ? 'border-[var(--saboro-red)]' : 'border-[var(--saboro-border)]'
-                  }`}
-                >
-                  {paymentMethod === 'Cartão' && (
-                    <div className="w-2.5 h-2.5 rounded-full bg-[var(--saboro-red)]" />
-                  )}
-                </div>
-              </div>
-
-              {paymentMethod === 'Cartão' && (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="mt-3 pt-3 border-t border-[var(--saboro-border)] flex items-center gap-2"
-                >
-                  {(['Crédito', 'Débito'] as CardSubType[]).map((sub) => (
-                    <button
-                      key={sub}
-                      type="button"
-                      onClick={() => setCardSubType(sub)}
-                      className={`flex-1 py-2 rounded-xl border-2 text-xs font-extrabold transition ${
-                        cardSubType === sub
-                          ? 'border-[var(--saboro-red)] bg-red-50 dark:bg-red-950/40 text-[var(--saboro-red)]'
-                          : 'border-[var(--saboro-border)] bg-[var(--saboro-surface-alt)] text-[var(--saboro-text)]'
-                      }`}
-                    >
-                      💳 {sub}
-                    </button>
-                  ))}
-                </div>
-              )}
+          {paymentMethod === 'Cartão' && (
+            <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl bg-[var(--saboro-surface-alt)] p-2">
+              {(['Crédito', 'Débito'] as CardSubType[]).map((type) => (
+                <button key={type} type="button" aria-pressed={cardSubType === type} onClick={() => setCardSubType(type)} className={'h-10 rounded-xl border-2 text-sm font-extrabold ' + (cardSubType === type ? 'border-[var(--saboro-red)] text-[var(--saboro-red)]' : 'border-[var(--saboro-border)]')}>
+                  {type}
+                </button>
+              ))}
             </div>
-          </div>
-        </div>
+          )}
+        </section>
 
-        {/* 4. Pré-visualização ao Vivo da Mensagem do WhatsApp */}
-        <div className="bg-[var(--saboro-surface)] rounded-3xl p-4 shadow-sm border border-[var(--saboro-border)]">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-xs font-extrabold text-[var(--saboro-text)]">Prévia da Mensagem no WhatsApp</h3>
-            <span className="text-[10px] font-bold text-[var(--saboro-green)] bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full">
-              Pronta para envio
-            </span>
-          </div>
-          <div className="bg-[#ECE5DD] dark:bg-[#1F2C34] p-3 rounded-2xl">
-            <div className="bg-[#DCF8C6] dark:bg-[#005C4B] text-gray-900 dark:text-white p-3 rounded-2xl rounded-tr-none text-[11px] leading-relaxed whitespace-pre-line font-medium shadow-xs">
-              {whatsappMessage}
-            </div>
-          </div>
-        </div>
-
-        {/* Sugestões de Cupons Disponíveis */}
-        {!activeCoupon && (
-          <div className="bg-[var(--saboro-surface)] rounded-3xl p-4 shadow-sm border border-[var(--saboro-border)]">
-            <p className="text-xs font-extrabold text-[var(--saboro-text)] mb-2">Tem cupom disponível!</p>
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] text-[var(--saboro-muted)]">
-                {coupons.find(
-                  (c) =>
-                    c.active !== false &&
-                    (c.restaurantId === restaurant.id || c.restaurantId === 'all')
-                )?.description || 'Ative um cupom para economizar.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenCouponsTab();
-                }}
-                className="shrink-0 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/45 text-[var(--saboro-red)] text-xs font-extrabold"
-              >
-                Escolher
-              </button>
-            </div>
-          </div>
-        )}
+        <details className={cardClass}>
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-black">
+            <span>Ver mensagem que será enviada</span>
+            <span className="rounded-lg bg-emerald-500/10 px-2 py-1 text-[10px] font-black text-emerald-600 dark:text-emerald-400">Prévia</span>
+          </summary>
+          <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-emerald-500/10 p-3 text-xs font-semibold leading-relaxed">{whatsappMessage}</pre>
+        </details>
       </div>
 
-      {/* Barra Inferior Fixa com Botão Verde WhatsApp */}
-      <div className="bg-[var(--saboro-surface)] border-t border-[var(--saboro-border)] px-4 py-3.5 shrink-0 shadow-[0_-6px_20px_rgba(0,0,0,0.06)]">
+      <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-[var(--saboro-bg)] via-[var(--saboro-bg)] to-transparent px-3.5 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pt-8">
         <button
           type="button"
           onClick={handleConfirmOrder}
-          className="w-full py-3.5 px-5 rounded-2xl bg-[#25D366] hover:bg-[#1EBE5D] active:scale-[0.98] transition text-white font-extrabold text-sm shadow-lg shadow-emerald-500/30 flex items-center justify-between min-h-[48px]"
+          disabled={cart.items.length === 0}
+          className="pointer-events-auto mx-auto flex h-14 w-full max-w-[560px] items-center justify-between rounded-[18px] bg-[#22B455] px-4 text-sm font-black text-white shadow-lg shadow-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <div className="flex items-center gap-2">
-            <svg className="w-5 h-5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z" />
-            </svg>
-            <span>Enviar Pedido no WhatsApp</span>
-          </div>
-          <span className="bg-black/15 px-2.5 py-1 rounded-xl text-xs font-extrabold tabular-nums">
-            {formatBRL(total)}
-          </span>
+          <span>Enviar Pedido no WhatsApp</span>
+          <strong className="rounded-lg bg-black/15 px-3 py-1.5 text-sm">{formatBRL(total)}</strong>
         </button>
       </div>
     </div>
