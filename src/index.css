@@ -149,15 +149,15 @@
   top: -18px;
   z-index: 42;
   border: 4px solid #FFFFFF;
-  background: linear-gradient(135deg, #F97316 0%, #DC2626 100%);
-  animation: breathingGlow 2.8s infinite ease-in-out;
+  background: var(--saboro-red);
+  box-shadow: 0 5px 12px rgba(80, 20, 20, 0.22);
 }
 
 .center-coupon-ring {
   width: 64px;
   height: 64px;
   top: -18px;
-  animation: pulseRing 2.8s infinite cubic-bezier(0.24, 0, 0.38, 1);
+  display: none;
 }
 
 .center-coupon-shimmer {
@@ -167,7 +167,7 @@
   width: 45%;
   height: 140%;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent);
-  animation: shimmerSweep 3.4s infinite ease-in-out;
+  display: none;
   pointer-events: none;
 }
 
