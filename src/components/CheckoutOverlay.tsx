@@ -87,6 +87,7 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
   );
 
   useEffect(() => {
+    if (!isOpen) return;
     try {
       const saved = JSON.parse(localStorage.getItem(CUSTOMER_STORAGE_KEY) || 'null');
       if (saved) {
@@ -98,7 +99,7 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
     } catch {
       // Dados locais inválidos não devem bloquear o checkout.
     }
-  }, []);
+  }, [isOpen]);
 
   useEffect(() => {
     try {
