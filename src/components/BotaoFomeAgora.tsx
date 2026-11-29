@@ -21,7 +21,7 @@ export function BotaoFomeAgora({
         onClick={() => setMinimizado(false)}
         title="Mostrar filtro Fome Agora"
         aria-label="Mostrar filtro Fome Agora"
-        className="fixed bottom-20 right-3 z-40 w-9 h-9 rounded-full bg-[#EA580C] text-white shadow-md border-2 border-white flex items-center justify-center active:scale-95 transition"
+        className="fixed bottom-36 right-4 z-40 w-9 h-9 rounded-full bg-[#EA580C] text-white shadow-md border-2 border-white flex items-center justify-center active:scale-95 transition"
       >
         <Zap className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
       </button>
@@ -35,7 +35,7 @@ export function BotaoFomeAgora({
   };
 
   return (
-    <div className="fixed bottom-20 right-3.5 z-40 flex flex-col items-end">
+    <div className="fixed bottom-36 right-4 z-40 flex flex-col items-end">
       <button
         type="button"
         aria-label="Minimizar botão Fome Agora"
