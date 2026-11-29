@@ -1225,7 +1225,7 @@ export default function App() {
                   };
                 })}
                 onAbrirLoja={(loja) => setOpenMenuRestaurantId(loja.id)}
-              />}
+              />
             </div>
           </div>
         )}
