@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { formatBRL } from '../data/saboroData';
+import { FormularioEntregaSaboro } from './FormularioEntregaSaboro';
 import {
   CardSubType,
   CartState,
@@ -25,13 +26,6 @@ interface CheckoutOverlayProps {
   onOrderConfirmed: (order: OrderRecord) => void;
   onGoToOrders: () => void;
   onToast: (msg: string) => void;
-}
-
-function maskPhone(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 11);
-  if (digits.length <= 2) return digits;
-  if (digits.length <= 7) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
-  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
 }
 
 function maskCurrencyInput(raw: string): string {
@@ -63,9 +57,9 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
   onGoToOrders,
   onToast,
 }) => {
-  const [customerName, setCustomerName] = useState('Kacio Monteiro');
-  const [customerPhone, setCustomerPhone] = useState('(99) 99999-9999');
-  const [address, setAddress] = useState('Rua Coelho Neto, 412 - Próximo à Praça');
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('PIX');
   const [needChange, setNeedChange] = useState(false);
@@ -439,70 +433,37 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
         </div>
 
         {/* 2. Entrega e Dados do Cliente */}
-        <div className="bg-white rounded-3xl p-4 shadow-sm border border-gray-100">
-          <h3 className="text-sm font-extrabold text-gray-900 mb-3">Entrega e Seus Dados</h3>
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] font-bold text-gray-600 mb-1">Seu Nome *</label>
-                <input
-                  type="text"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Ex: Maria Silva"
-                  className="w-full px-3.5 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs font-semibold text-gray-900 focus:outline-none focus:border-[#D92027]"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold text-gray-600 mb-1">WhatsApp *</label>
-                <input
-                  type="tel"
-                  maxLength={15}
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(maskPhone(e.target.value))}
-                  placeholder="(99) 99999-9999"
-                  className="w-full px-3.5 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs font-semibold text-gray-900 focus:outline-none focus:border-[#D92027]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-gray-600 mb-1">Bairro / Cidade</label>
-              <button
-                type="button"
-                onClick={onOpenNeighborhoodModal}
-                className="w-full px-3.5 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs font-bold text-gray-800 flex items-center justify-between"
-              >
-                <span>{neighborhood.label}</span>
-                <span className="text-[#D92027] text-[11px] font-extrabold">Alterar bairro</span>
-              </button>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-gray-600 mb-1">
-                Endereço Completo e Referência *
-              </label>
-              <input
-                type="text"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Rua, número, complemento"
-                className="w-full px-3.5 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs font-semibold text-gray-900 focus:outline-none focus:border-[#D92027]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-gray-600 mb-1">
-                Observações (opcional)
-              </label>
-              <input
-                type="text"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Ex: Sem cebola, caprichar no molho..."
-                className="w-full px-3.5 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs font-semibold text-gray-900 focus:outline-none focus:border-[#D92027]"
-              />
-            </div>
+        <div className="space-y-3">
+          <FormularioEntregaSaboro
+            dadosIniciais={{
+              nome: customerName,
+              whatsapp: customerPhone,
+              bairroCidade: neighborhood.label,
+              enderecoNumero: address,
+            }}
+            onOpenNeighborhoodModal={onOpenNeighborhoodModal}
+            onAlterarDados={(dados) => {
+              setCustomerName(dados.nome);
+              setCustomerPhone(dados.whatsapp);
+              setAddress(
+                [dados.enderecoNumero.trim(), dados.referencia.trim()]
+                  .filter(Boolean)
+                  .join(' - ')
+              );
+            }}
+          />
+          <div className="bg-white rounded-3xl p-4 shadow-sm border border-gray-100">
+            <label className="block text-[11px] font-bold text-gray-600 mb-1" htmlFor="entrega-observacoes">
+              Observações do pedido (opcional)
+            </label>
+            <input
+              id="entrega-observacoes"
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Ex: Sem cebola, caprichar no molho..."
+              className="w-full px-3.5 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs font-semibold text-gray-900 focus:outline-none focus:border-[#D92027]"
+            />
           </div>
         </div>
 
