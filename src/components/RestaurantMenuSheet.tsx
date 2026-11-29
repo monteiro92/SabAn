@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { formatBRL } from '../data/saboroData';
 import { CartState, MenuItem, Restaurant } from '../types/saboro';
 import { AcaiBowlVector, BurgerVector, PizzaVector, SteakPlateVector } from './FoodIllustrations';
@@ -155,9 +156,9 @@ export const RestaurantMenuSheet: React.FC<RestaurantMenuSheetProps> = ({
                     !isAvailable ? 'opacity-65' : ''
                   }`}
                 >
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-sm font-extrabold text-gray-950 leading-snug">
+                      <h3 className="text-[15px] font-bold text-gray-900 leading-snug">
                         {item.name}
                       </h3>
                       {!isAvailable && (
@@ -166,49 +167,62 @@ export const RestaurantMenuSheet: React.FC<RestaurantMenuSheetProps> = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-gray-500 mt-1 leading-relaxed line-clamp-2">
+                    <p className="text-xs text-gray-500 leading-relaxed line-clamp-2">
                       {item.description}
                     </p>
-                    <p className="text-[15px] font-extrabold text-gray-950 mt-2.5 tabular-nums">
+                    <p className="text-[15px] font-black text-gray-900 pt-1 tabular-nums">
                       {formatBRL(item.price)}
                     </p>
                   </div>
 
-                  {!canOrder ? (
-                    <span className="shrink-0 px-3.5 py-2 rounded-xl bg-gray-200 text-gray-600 text-xs font-extrabold whitespace-nowrap">
-                      {!restaurant.isOpen ? 'Fechada' : 'Esgotado'}
-                    </span>
-                  ) : qty === 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => handleAddClick(item)}
-                      className="shrink-0 min-h-[40px] px-4 py-2 rounded-xl bg-[#D92027] hover:bg-[#B91C1C] active:scale-95 transition text-white text-xs font-extrabold whitespace-nowrap shadow-sm"
-                    >
-                      + Adicionar
-                    </button>
-                  ) : (
-                    <div className="shrink-0 flex items-center gap-2 bg-white border border-gray-200 rounded-xl p-1 shadow-xs">
-                      <button
-                        type="button"
-                        onClick={() => onUpdateQty(item.id, -1)}
-                        aria-label={`Diminuir quantidade de ${item.name}`}
-                        className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-900 font-extrabold text-sm flex items-center justify-center active:scale-90 transition"
-                      >
-                        -
-                      </button>
-                      <span className="w-5 text-center text-xs font-extrabold text-gray-950 tabular-nums">
-                        {qty}
+                  <div className="w-[92px] shrink-0 flex flex-col items-center gap-2">
+                    {item.imageUrl && (
+                      <div className="w-[92px] h-[72px] rounded-xl overflow-hidden bg-gray-200 border border-gray-200/80 shadow-sm">
+                        <img
+                          src={item.imageUrl}
+                          alt={item.name}
+                          loading="lazy"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+                    {!canOrder ? (
+                      <span className="w-full text-center px-2 py-2 rounded-lg bg-gray-200 text-gray-600 text-[11px] font-extrabold">
+                        {!restaurant.isOpen ? 'Fechada' : 'Esgotado'}
                       </span>
+                    ) : qty === 0 ? (
                       <button
                         type="button"
-                        onClick={() => onUpdateQty(item.id, 1)}
-                        aria-label={`Aumentar quantidade de ${item.name}`}
-                        className="w-8 h-8 rounded-lg bg-[#D92027] text-white font-extrabold text-sm flex items-center justify-center active:scale-90 transition"
+                        onClick={() => handleAddClick(item)}
+                        className="w-full min-h-[34px] bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold text-[11px] py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 shadow-sm active:scale-95 transition"
                       >
-                        +
+                        <Plus className="w-3 h-3" />
+                        Adicionar
                       </button>
-                    </div>
-                  )}
+                    ) : (
+                      <div className="w-full flex items-center justify-between gap-1 bg-white border border-gray-200 rounded-lg p-1 shadow-xs">
+                        <button
+                          type="button"
+                          onClick={() => onUpdateQty(item.id, -1)}
+                          aria-label={`Diminuir quantidade de ${item.name}`}
+                          className="w-7 h-7 rounded-md bg-gray-100 hover:bg-gray-200 text-gray-900 font-extrabold flex items-center justify-center active:scale-90 transition"
+                        >
+                          -
+                        </button>
+                        <span className="text-xs font-extrabold text-gray-950 tabular-nums">
+                          {qty}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onUpdateQty(item.id, 1)}
+                          aria-label={`Aumentar quantidade de ${item.name}`}
+                          className="w-7 h-7 rounded-md bg-[#DC2626] text-white font-extrabold flex items-center justify-center active:scale-90 transition"
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })
