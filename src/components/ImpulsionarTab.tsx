@@ -69,7 +69,9 @@ export function ImpulsionarTab({ loja, onIrParaCupons, onToast }: Props) {
       const path = `destaques/${loja.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
       const imageRef = ref(storage, path);
       await uploadBytes(imageRef, file, { contentType: file.type });
-      setBannerUrl(await getDownloadURL(imageRef));
+      const downloadUrl = await getDownloadURL(imageRef);
+      setBannerUrl(downloadUrl);
+      setBannerCheckoutUrl(downloadUrl);
       onToast?.('Foto enviada. Ela será publicada após a confirmação do pagamento.');
     } catch (e) {
       console.error(e);
