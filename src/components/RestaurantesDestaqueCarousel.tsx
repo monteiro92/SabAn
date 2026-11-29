@@ -147,7 +147,7 @@ export function BannerCarrossel3({ cidadeFiltro, onSelecionarLoja }: Props) {
           >
             <img src={item.bannerUrl} alt={item.lojaNome} loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-55 transition duration-500 group-hover:scale-105" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/60" />
-            <div className="absolute right-0 top-0 rounded-bl-2xl bg-[#DC2626] px-3 py-1.5 leading-none text-white shadow-sm">
+            <div className="absolute right-0 top-0 rounded-bl-2xl bg-[var(--saboro-green)] px-3 py-1.5 leading-none text-white shadow-sm">
               <span className="block text-base font-black">{item.descontoTexto || '50%'}</span>
               <span className="mt-0.5 block text-[10px] font-bold uppercase">OFF</span>
             </div>
