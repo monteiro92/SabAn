@@ -40,11 +40,9 @@ export const FormularioEntregaSaboro: React.FC<FormularioEntregaSaboroProps> = (
 
   const atualizarCampo = (campo: keyof DadosEntregaSaboro, valor: string) => {
     const valorFinal = campo === 'whatsapp' ? formatarWhatsapp(valor) : valor;
-    setForm((atual) => {
-      const novoForm = { ...atual, [campo]: valorFinal };
-      onAlterarDados(novoForm);
-      return novoForm;
-    });
+    const novoForm = { ...form, [campo]: valorFinal };
+    setForm(novoForm);
+    onAlterarDados(novoForm);
   };
 
   return (
