@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInAnonymously,
   User,
 } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
@@ -47,6 +48,36 @@ export const AuthRestaurante: React.FC<AuthRestauranteProps> = ({
     if (nums.length <= 2) return nums;
     if (nums.length <= 7) return `(${nums.slice(0, 2)}) ${nums.slice(2)}`;
     return `(${nums.slice(0, 2)}) ${nums.slice(2, 7)}-${nums.slice(7)}`;
+  };
+
+  const handleDemoLogin = async () => {
+    setErro('');
+    setLoading(true);
+    try {
+      const credential = await signInAnonymously(auth);
+      const storePath = `stores/${credential.user.uid}`;
+      const storeRef = doc(db, 'stores', credential.user.uid);
+      const existing = await getDoc(storeRef);
+      let storeData: PartnerStoreDoc;
+      if (existing.exists()) {
+        storeData = existing.data() as PartnerStoreDoc;
+      } else {
+        storeData = {
+          ownerId: credential.user.uid,
+          nome: 'Restaurante Parceiro',
+          whatsapp: '5599999999999',
+          email: 'demo@saboro.pro',
+          aberta: true,
+        };
+        await setDoc(storeRef, { ...storeData, cidade: 'Balsas - MA', createdAt: serverTimestamp() });
+      }
+      onLoginSuccess?.(credential.user, storeData);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Não foi possível abrir o modo demo.';
+      setErro(message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -264,6 +295,17 @@ export const AuthRestaurante: React.FC<AuthRestauranteProps> = ({
                 : 'Entrar no Painel'}
             {!loading && <ArrowRight className="w-4 h-4" />}
           </button>
+
+          {!modoCadastro && (
+            <button
+              type="button"
+              onClick={() => void handleDemoLogin()}
+              disabled={loading}
+              className="w-full mt-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-extrabold text-amber-900 transition hover:bg-amber-100 disabled:opacity-60"
+            >
+              ⚡ Entrar no Modo Demo (Sem Senha)
+            </button>
+          )}
 
           <div className="pt-2 text-center">
             <button
