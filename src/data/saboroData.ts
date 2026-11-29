@@ -140,8 +140,9 @@ export const RESTAURANTS: Restaurant[] = [
         address: 'Centro, Balsas - MA',
         items: '1x Combo Smash Duplo na Brasa',
         total: 34.9,
-        payment: 'PIX (Pago)',
-        status: 'novo',
+        payment: 'PIX (Aguardando confirmação)',
+        status: 'aguardando_pix',
+        horario: '20:14',
       },
     ],
     menu: [
@@ -204,7 +205,8 @@ export const RESTAURANTS: Restaurant[] = [
         items: '1x Pizza Grande Calabresa Especial',
         total: 54.0,
         payment: 'Cartão na Entrega',
-        status: 'preparo',
+        status: 'pix_recebido',
+        horario: '20:08',
       },
     ],
     menu: [

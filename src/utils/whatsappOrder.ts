@@ -9,7 +9,7 @@ export interface WhatsAppPedidoPayload {
 }
 
 export function formatarTelefoneDDI(telefone: string): string {
-  const telefoneLimpo = telefone.replace(/\D/g, '');
+  const telefoneLimpo = (telefone || '').replace(/\D/g, '');
   if (!telefoneLimpo) return '';
   return telefoneLimpo.startsWith('55') ? telefoneLimpo : `55${telefoneLimpo}`;
 }
@@ -29,16 +29,16 @@ export function gerarMensagemWhatsAppPedido(
   if (tipo === 'pix_recebido') {
     return (
       `Olá, *${pedido.clienteNome}*! ✅\n\n` +
-      `Confirmamos o recebimento do seu PIX para o pedido *#${codigoLimpo}* no *${pedido.lojaNome}*.\n` +
+      `Confirmamos o recebimento do seu PIX referente ao pedido *#${codigoLimpo}* no *${pedido.lojaNome}*.\n` +
       `Seu pedido já entrou em preparo!\n\n` +
-      `📍 Acompanhe por aqui:\n${linkAcompanhar}`
+      `📍 Acompanhe o andamento ao vivo:\n${linkAcompanhar}`
     );
   }
 
   return (
     `Olá, *${pedido.clienteNome}*! 🛵💨\n\n` +
-    `Seu pedido *#${codigoLimpo}* saiu para entrega!\n\n` +
-    `📍 Acompanhe o status ao vivo:\n${linkAcompanhar}`
+    `Seu pedido *#${codigoLimpo}* no *${pedido.lojaNome}* acabou de sair para entrega!\n\n` +
+    `📍 Acompanhe o status aqui:\n${linkAcompanhar}`
   );
 }
 

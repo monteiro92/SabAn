@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Order",
+      "description": "Pedido completo do cliente com dados de entrega, pagamento e timestamps de ciclo de vida.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "codigo": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lojaNome": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "lojaWhatsapp": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "clienteNome": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "clienteTelefone": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "endereco": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "resumoItens": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "formaPagamento": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "total": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["aguardando_pix", "pix_recebido", "em_rota", "concluido", "recusado"]
+        },
+        "horario": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "pixConfirmedAt": { "type": "string", "format": "date-time" },
+        "dispatchedAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "codigo",
+        "restaurantId",
+        "lojaNome",
+        "clienteNome",
+        "clienteTelefone",
+        "endereco",
+        "resumoItens",
+        "formaPagamento",
+        "total",
+        "status",
+        "horario",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderTracking": {
+      "title": "OrderTracking",
+      "description": "Espelho público sem PII para acompanhamento ao vivo pelo link do WhatsApp.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "codigo": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lojaNome": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "lojaWhatsapp": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "resumoItens": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "total": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["aguardando_pix", "pix_recebido", "em_rota", "concluido", "recusado"]
+        },
+        "horario": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "codigo",
+        "restaurantId",
+        "lojaNome",
+        "resumoItens",
+        "total",
+        "status",
+        "horario",
+        "ownerUid",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Cadastro confiável de administradores da plataforma Saborô.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["master", "owner"] }
+      },
+      "required": ["uid", "email", "role"]
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Pedidos completos com dados do cliente, pagamento e histórico de status."
+    },
+    "/order_tracking/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderTracking" },
+      "description": "Status ao vivo sem PII para o link /acompanhar/:orderId enviado no WhatsApp."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Lista de administradores autorizados (somente leitura pelo próprio UID)."
+    }
+  }
+}

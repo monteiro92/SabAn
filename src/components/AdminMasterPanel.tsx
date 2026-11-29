@@ -1,14 +1,16 @@
 import React, { useMemo, useState } from 'react';
+import type { User } from 'firebase/auth';
 import { formatBRL } from '../data/saboroData';
+import { isVerifiedAdminUser } from '../firebase';
 import {
-  BranchOrderStatus,
+  AdminOrderLifecycleStatus,
   CategoryKey,
   Coupon,
   MenuItem,
   OrderStatus,
   Restaurant,
 } from '../types/saboro';
-import { gerarLinkWhatsAppPedido } from '../utils/whatsappOrder';
+import { AdminOrderCard } from './AdminOrderCard';
 
 interface AdminMasterPanelProps {
   stores: Restaurant[];
@@ -22,6 +24,9 @@ interface AdminMasterPanelProps {
   setCommissionPct: React.Dispatch<React.SetStateAction<number>>;
   activeCities: string[];
   setActiveCities: React.Dispatch<React.SetStateAction<string[]>>;
+  authUser: User | null;
+  onSignInGoogle: () => void;
+  onSignOutGoogle: () => void;
   onExitAdmin: () => void;
   onToast: (msg: string) => void;
 }
@@ -56,6 +61,9 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
   setCommissionPct,
   activeCities,
   setActiveCities,
+  authUser,
+  onSignInGoogle,
+  onSignOutGoogle,
   onExitAdmin,
   onToast,
 }) => {
@@ -222,8 +230,12 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
                   address: `Centro - ${s.city}`,
                   items: firstAvailable ? `1x ${firstAvailable.name}` : '1x Combo Especial',
                   total: orderTotal,
-                  payment: 'PIX',
-                  status: 'novo',
+                  payment: 'PIX (Aguardando)',
+                  status: 'aguardando_pix',
+                  horario: new Date().toLocaleTimeString('pt-BR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  }),
                 },
                 ...s.liveOrders,
               ],
@@ -234,35 +246,33 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
     onToast(`Novo pedido ${code} recebido!`);
   };
 
-  const advanceStoreOrder = (orderId: string) => {
+  const handleOrderCardStatusChange = (
+    orderId: string,
+    novoStatus: AdminOrderLifecycleStatus
+  ) => {
     if (!currentStore) return;
-    const flow: Record<BranchOrderStatus, BranchOrderStatus | 'done'> = {
-      novo: 'preparo',
-      preparo: 'entrega',
-      entrega: 'done',
-    };
+    const normalizedId = orderId.replace(/^#/, '');
 
-    const currentOrder = currentStore.liveOrders.find((o) => o.id === orderId);
-    if (currentOrder) {
-      const next = flow[currentOrder.status];
-      const normalizedId = orderId.replace(/^#/, '');
-      if (next === 'preparo') onSyncCustomerOrderStatus(normalizedId, 'preparo');
-      if (next === 'entrega') onSyncCustomerOrderStatus(normalizedId, 'entrega');
-      if (next === 'done') onSyncCustomerOrderStatus(normalizedId, 'entregue');
-    }
+    const customerStatusMap: Record<AdminOrderLifecycleStatus, OrderStatus> = {
+      aguardando_pix: 'recebido',
+      pix_recebido: 'preparo',
+      em_rota: 'entrega',
+      concluido: 'entregue',
+      recusado: 'recusado',
+    };
+    onSyncCustomerOrderStatus(normalizedId, customerStatusMap[novoStatus]);
 
     setStores((prev) =>
       prev.map((s) => {
         if (s.id !== currentStore.id) return s;
-        const nextOrders = s.liveOrders
-          .map((ord) => {
-            if (ord.id !== orderId) return ord;
-            const next = flow[ord.status];
-            if (next === 'done') return null;
-            return { ...ord, status: next };
-          })
-          .filter(Boolean) as typeof s.liveOrders;
-        return { ...s, liveOrders: nextOrders };
+        return {
+          ...s,
+          liveOrders: s.liveOrders.map((ord) =>
+            ord.id === orderId || ord.id.replace(/^#/, '') === normalizedId
+              ? { ...ord, status: novoStatus }
+              : ord
+          ),
+        };
       })
     );
   };
@@ -315,12 +325,6 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
     onAddStoreCoupon(currentStore, bcCode.toUpperCase().trim(), bcDesc.trim());
     setBcCode('');
     setBcDesc('');
-  };
-
-  const statusMeta: Record<BranchOrderStatus, { label: string; cls: string; btn: string }> = {
-    novo: { label: 'Novo', cls: 'bg-red-50 text-[#D92027]', btn: 'Aceitar e Preparar' },
-    preparo: { label: 'Em Preparo', cls: 'bg-amber-50 text-amber-700', btn: 'Saiu para Entrega' },
-    entrega: { label: 'Em Entrega', cls: 'bg-blue-50 text-blue-700', btn: 'Concluir' },
   };
 
   return (
@@ -783,6 +787,38 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
           {/* ABA 1: PEDIDOS AO VIVO */}
           {storeSubTab === 'orders' && (
             <section className="space-y-4">
+              <div className="bg-white rounded-2xl p-3.5 border border-gray-200/80 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold text-gray-900">
+                    {isVerifiedAdminUser(authUser)
+                      ? '🔥 Sincronização Firestore Ativa'
+                      : 'Sincronize pedidos na nuvem (Firestore)'}
+                  </p>
+                  <p className="text-[11px] text-gray-500 truncate">
+                    {authUser
+                      ? `Conectado como ${authUser.email}`
+                      : 'Entre com Google para salvar status PIX e rota em tempo real.'}
+                  </p>
+                </div>
+                {authUser ? (
+                  <button
+                    type="button"
+                    onClick={onSignOutGoogle}
+                    className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-[11px] font-bold transition shrink-0"
+                  >
+                    Desconectar
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onSignInGoogle}
+                    className="px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-[11px] font-extrabold transition shrink-0"
+                  >
+                    Conectar Google
+                  </button>
+                )}
+              </div>
+
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-base font-extrabold">Pedidos da Loja</h3>
                 <button
@@ -802,67 +838,26 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {currentStore.liveOrders.map((o) => {
-                    const meta = statusMeta[o.status];
                     const cleanOrderId = o.id.replace(/^#/, '');
-                    const pedidoPayload = {
-                      id: cleanOrderId,
-                      codigo: cleanOrderId,
-                      clienteNome: o.customer,
-                      clienteTelefone: o.phone,
-                      lojaNome: currentStore.name,
-                    };
-                    const waPixLink = gerarLinkWhatsAppPedido(pedidoPayload, 'pix_recebido');
-                    const waRotaLink = gerarLinkWhatsAppPedido(pedidoPayload, 'em_rota');
                     return (
-                      <div
+                      <AdminOrderCard
                         key={o.id}
-                        className="bg-white rounded-[20px] p-4 border border-gray-200/80 shadow-xs space-y-3"
-                      >
-                        <div className="flex justify-between items-center gap-2">
-                          <span className="text-sm font-extrabold tabular-nums truncate">
-                            {o.id} · {o.customer}
-                          </span>
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold shrink-0 ${meta.cls}`}
-                          >
-                            {meta.label}
-                          </span>
-                        </div>
-                        <p className="text-xs font-semibold bg-gray-50 p-2.5 rounded-xl border border-gray-100">
-                          {o.items}
-                        </p>
-                        <p className="text-xs text-gray-500 tabular-nums">
-                          {o.address} · {o.payment} ·{' '}
-                          <strong className="text-gray-900">{formatBRL(o.total)}</strong>
-                        </p>
-                        <div className="space-y-2 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => advanceStoreOrder(o.id)}
-                            className="w-full min-h-[42px] py-2 px-3 rounded-xl bg-[#D92027] hover:bg-red-700 text-white text-xs font-extrabold transition"
-                          >
-                            {meta.btn}
-                          </button>
-                          <div className="grid grid-cols-2 gap-2">
-                            <a
-                              href={waPixLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="min-h-[40px] px-2.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white text-[11px] font-extrabold transition flex items-center justify-center text-center leading-tight"
-                            >
-                              ✅ WhatsApp PIX
-                            </a>
-                            <a
-                              href={waRotaLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="min-h-[40px] px-2.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-extrabold transition flex items-center justify-center text-center leading-tight"
-                            >
-                              🛵 WhatsApp Rota
-                            </a>
-                          </div>
-                        </div>
-                      </div>
+                        pedido={{
+                          id: o.id,
+                          codigo: cleanOrderId,
+                          clienteNome: o.customer,
+                          clienteTelefone: o.phone,
+                          resumoItens: o.items,
+                          formaPagamento: o.payment,
+                          endereco: o.address,
+                          horario: o.horario || 'Agora mesmo',
+                          total: o.total,
+                          status: o.status,
+                        }}
+                        lojaNome={currentStore.name}
+                        onStatusChange={handleOrderCardStatusChange}
+                        onToast={onToast}
+                      />
                     );
                   })}
                 </div>

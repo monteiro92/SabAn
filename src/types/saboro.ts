@@ -13,7 +13,22 @@ export interface MenuItem {
   available?: boolean;
 }
 
-export type BranchOrderStatus = 'novo' | 'preparo' | 'entrega';
+export type BranchOrderStatus =
+  | 'aguardando_pix'
+  | 'pix_recebido'
+  | 'em_rota'
+  | 'concluido'
+  | 'recusado'
+  | 'novo'
+  | 'preparo'
+  | 'entrega';
+
+export type AdminOrderLifecycleStatus =
+  | 'aguardando_pix'
+  | 'pix_recebido'
+  | 'em_rota'
+  | 'concluido'
+  | 'recusado';
 
 export interface BranchOrder {
   id: string;
@@ -24,6 +39,12 @@ export interface BranchOrder {
   total: number;
   payment: string;
   status: BranchOrderStatus;
+  horario?: string;
+  restaurantId?: string;
+  lojaNome?: string;
+  pixConfirmedAt?: string;
+  dispatchedAt?: string;
+  completedAt?: string;
 }
 
 export interface Restaurant {
@@ -92,7 +113,7 @@ export interface CartState {
 export type PaymentMethod = 'PIX' | 'Dinheiro' | 'Cartão';
 export type CardSubType = 'Crédito' | 'Débito';
 
-export type OrderStatus = 'recebido' | 'preparo' | 'entrega' | 'entregue';
+export type OrderStatus = 'recebido' | 'preparo' | 'entrega' | 'entregue' | 'recusado';
 
 export interface OrderRecord {
   id: string;

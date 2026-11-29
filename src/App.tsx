@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { User } from 'firebase/auth';
 import { AdminMasterPanel } from './components/AdminMasterPanel';
 import { CheckoutOverlay } from './components/CheckoutOverlay';
 import { CouponsPopupModal } from './components/CouponsPopupModal';
@@ -6,6 +7,7 @@ import { CategoryIcon, RestaurantCardArtwork, SaboroLogo } from './components/Fo
 import { OfflineIndicator, PWAInstallMenuRow } from './components/PWAInstallBanner';
 import { RestaurantMenuSheet } from './components/RestaurantMenuSheet';
 import { SplashScreen } from './components/SplashScreen';
+import { TrackOrderPage, TrackOrderViewData } from './components/TrackOrderPage';
 import {
   CATEGORIES,
   COUPONS,
@@ -17,6 +19,15 @@ import {
   RESTAURANTS,
 } from './data/saboroData';
 import {
+  createFirestoreOrder,
+  signInWithGoogle,
+  signOutFirebase,
+  subscribeAuthState,
+  subscribeOrdersForUser,
+} from './firebase';
+import {
+  AdminOrderLifecycleStatus,
+  BranchOrderStatus,
   CartState,
   CategoryKey,
   Coupon,
@@ -78,6 +89,33 @@ function extractTrackedOrderIdFromUrl(): string | null {
   } catch {
     return match[1].replace(/^#/, '').trim() || null;
   }
+}
+
+function mapBranchToCustomerStatus(status: BranchOrderStatus): OrderStatus {
+  if (status === 'novo' || status === 'aguardando_pix') return 'recebido';
+  if (status === 'preparo' || status === 'pix_recebido') return 'preparo';
+  if (status === 'entrega' || status === 'em_rota') return 'entrega';
+  if (status === 'concluido') return 'entregue';
+  if (status === 'recusado') return 'recusado';
+  return 'recebido';
+}
+
+function mapCustomerToLifecycleStatus(status: OrderStatus): AdminOrderLifecycleStatus {
+  if (status === 'recebido') return 'aguardando_pix';
+  if (status === 'preparo') return 'pix_recebido';
+  if (status === 'entrega') return 'em_rota';
+  if (status === 'entregue') return 'concluido';
+  return 'recusado';
+}
+
+function normalizeBranchToLifecycleStatus(
+  status: BranchOrderStatus
+): AdminOrderLifecycleStatus {
+  if (status === 'novo' || status === 'aguardando_pix') return 'aguardando_pix';
+  if (status === 'preparo' || status === 'pix_recebido') return 'pix_recebido';
+  if (status === 'entrega' || status === 'em_rota') return 'em_rota';
+  if (status === 'concluido') return 'concluido';
+  return 'recusado';
 }
 
 export default function App() {
@@ -179,6 +217,7 @@ export default function App() {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [couponBtnBouncing, setCouponBtnBouncing] = useState(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
 
   const toastTimerRef = useRef<number | null>(null);
 
@@ -186,6 +225,117 @@ export default function App() {
     setToastMsg(msg);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToastMsg(null), 2600);
+  };
+
+  useEffect(() => {
+    const unsubscribe = subscribeAuthState((user) => {
+      setAuthUser(user);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setTrackedOrderId(extractTrackedOrderIdFromUrl());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (!authUser || !authUser.emailVerified) return;
+    const unsubscribe = subscribeOrdersForUser(authUser, (remoteOrders) => {
+      if (remoteOrders.length === 0) return;
+
+      setStores((prev) =>
+        prev.map((store) => {
+          const storeRemoteOrders = remoteOrders.filter(
+            (ro) => ro.restaurantId === store.id
+          );
+          if (storeRemoteOrders.length === 0) return store;
+
+          const existingById = new Map(
+            store.liveOrders.map((lo) => [lo.id.replace(/^#/, '').toLowerCase(), lo])
+          );
+          storeRemoteOrders.forEach((ro) => {
+            existingById.set(ro.id.replace(/^#/, '').toLowerCase(), {
+              id: `#${ro.codigo.replace(/^#/, '')}`,
+              customer: ro.clienteNome,
+              phone: ro.clienteTelefone,
+              address: ro.endereco,
+              items: ro.resumoItens,
+              total: ro.total,
+              payment: ro.formaPagamento,
+              status: ro.status,
+              horario: ro.horario,
+              restaurantId: ro.restaurantId,
+              lojaNome: ro.lojaNome,
+            });
+          });
+          return { ...store, liveOrders: Array.from(existingById.values()) };
+        })
+      );
+
+      setOrders((prev) => {
+        const map = new Map(prev.map((o) => [o.id.replace(/^#/, '').toLowerCase(), o]));
+        remoteOrders.forEach((ro) => {
+          const key = ro.id.replace(/^#/, '').toLowerCase();
+          const mappedStatus = mapBranchToCustomerStatus(ro.status);
+          const existingOrder = map.get(key);
+          if (existingOrder) {
+            map.set(key, { ...existingOrder, status: mappedStatus });
+          } else {
+            map.set(key, {
+              id: ro.codigo.replace(/^#/, ''),
+              restaurantId: ro.restaurantId,
+              restaurantName: ro.lojaNome,
+              items: [
+                {
+                  id: `remote-${ro.id}`,
+                  name: ro.resumoItens,
+                  description: '',
+                  price: ro.total,
+                  qty: 1,
+                },
+              ],
+              subtotal: ro.total,
+              discount: 0,
+              deliveryFee: 0,
+              total: ro.total,
+              neighborhood: '',
+              address: ro.endereco,
+              customerName: ro.clienteNome,
+              customerPhone: ro.clienteTelefone,
+              paymentLabel: ro.formaPagamento,
+              whatsappMessage: '',
+              whatsappUrl: 'https://wa.me/',
+              createdAt: ro.horario,
+              status: mappedStatus,
+            });
+          }
+        });
+        return Array.from(map.values());
+      });
+    });
+    return () => unsubscribe();
+  }, [authUser]);
+
+  const handleGoogleSignIn = async () => {
+    try {
+      const user = await signInWithGoogle();
+      showToast(`Conectado como ${user.email || user.displayName || 'Google'}`);
+    } catch {
+      showToast('Não foi possível conectar a conta Google agora.');
+    }
+  };
+
+  const handleGoogleSignOut = async () => {
+    try {
+      await signOutFirebase();
+      showToast('Conta Google desconectada.');
+    } catch {
+      showToast('Erro ao desconectar conta.');
+    }
   };
 
   useEffect(() => {
@@ -442,6 +592,13 @@ export default function App() {
   };
 
   const handleOrderConfirmed = (newOrder: OrderRecord) => {
+    const horarioAtual = new Date().toLocaleTimeString('pt-BR', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    const resumoItens = newOrder.items.map((it) => `${it.qty}x ${it.name}`).join(', ');
+    const fullAddress = `${newOrder.address} (${newOrder.neighborhood})`;
+
     setOrders((prev) => [newOrder, ...prev]);
     setStores((prev) =>
       prev.map((s) =>
@@ -454,11 +611,14 @@ export default function App() {
                   id: `#${newOrder.id}`,
                   customer: newOrder.customerName,
                   phone: `55${newOrder.customerPhone.replace(/\D/g, '')}`,
-                  address: `${newOrder.address} (${newOrder.neighborhood})`,
-                  items: newOrder.items.map((it) => `${it.qty}x ${it.name}`).join(', '),
+                  address: fullAddress,
+                  items: resumoItens,
                   total: newOrder.total,
                   payment: newOrder.paymentLabel,
-                  status: 'novo',
+                  status: 'aguardando_pix',
+                  horario: horarioAtual,
+                  restaurantId: newOrder.restaurantId,
+                  lojaNome: newOrder.restaurantName,
                 },
                 ...s.liveOrders,
               ],
@@ -467,6 +627,25 @@ export default function App() {
       )
     );
     setCart({ restaurantId: null, items: [] });
+
+    const lojaWhatsapp =
+      stores.find((s) => s.id === newOrder.restaurantId)?.whatsappNumber || '';
+
+    void createFirestoreOrder({
+      id: newOrder.id,
+      restaurantId: newOrder.restaurantId,
+      lojaNome: newOrder.restaurantName,
+      lojaWhatsapp,
+      clienteNome: newOrder.customerName,
+      clienteTelefone: newOrder.customerPhone,
+      endereco: fullAddress,
+      resumoItens,
+      formaPagamento: newOrder.paymentLabel,
+      total: newOrder.total,
+      horario: horarioAtual,
+    }).catch((err) => {
+      console.error('Erro ao gravar pedido no Firestore:', err);
+    });
   };
 
   const handleSyncCustomerOrderStatus = (orderId: string, status: OrderStatus) => {
@@ -479,7 +658,7 @@ export default function App() {
     const flow: OrderStatus[] = ['recebido', 'preparo', 'entrega', 'entregue'];
     setOrders((prev) =>
       prev.map((o) => {
-        if (o.id !== orderId) return o;
+        if (o.id !== orderId || o.status === 'recusado') return o;
         const idx = flow.indexOf(o.status);
         const nextStatus = flow[Math.min(flow.length - 1, idx + 1)];
         return { ...o, status: nextStatus };
@@ -487,7 +666,7 @@ export default function App() {
     );
   };
 
-  const trackedOrderDetails = useMemo(() => {
+  const trackedLocalFallback = useMemo<TrackOrderViewData | null>(() => {
     if (!trackedOrderId) return null;
     const normalized = trackedOrderId.replace(/^#/, '').toLowerCase();
 
@@ -495,17 +674,17 @@ export default function App() {
       (o) => o.id.replace(/^#/, '').toLowerCase() === normalized
     );
     if (localOrder) {
+      const storeMatch = stores.find((s) => s.id === localOrder.restaurantId);
       return {
         id: localOrder.id.replace(/^#/, ''),
-        restaurantName: localOrder.restaurantName,
-        customerName: localOrder.customerName,
-        status: localOrder.status,
-        itemsSummary: localOrder.items.map((it) => `${it.qty}x ${it.name}`).join(', '),
-        address: `${localOrder.address} · ${localOrder.neighborhood}`,
-        paymentLabel: localOrder.paymentLabel,
+        codigo: localOrder.id.replace(/^#/, ''),
+        lojaNome: localOrder.restaurantName,
+        lojaWhatsapp: storeMatch?.whatsappNumber,
+        clienteNome: localOrder.customerName,
+        resumoItens: localOrder.items.map((it) => `${it.qty}x ${it.name}`).join(', '),
+        endereco: `${localOrder.address} · ${localOrder.neighborhood}`,
         total: localOrder.total,
-        createdAt: localOrder.createdAt,
-        whatsappUrl: localOrder.whatsappUrl,
+        status: mapCustomerToLifecycleStatus(localOrder.status),
       };
     }
 
@@ -514,29 +693,30 @@ export default function App() {
         (lo) => lo.id.replace(/^#/, '').toLowerCase() === normalized
       );
       if (live) {
-        const mappedStatus: OrderStatus =
-          live.status === 'novo'
-            ? 'recebido'
-            : live.status === 'preparo'
-              ? 'preparo'
-              : 'entrega';
         return {
           id: live.id.replace(/^#/, ''),
-          restaurantName: store.name,
-          customerName: live.customer,
-          status: mappedStatus,
-          itemsSummary: live.items,
-          address: live.address,
-          paymentLabel: live.payment,
+          codigo: live.id.replace(/^#/, ''),
+          lojaNome: store.name,
+          lojaWhatsapp: store.whatsappNumber,
+          clienteNome: live.customer,
+          resumoItens: live.items,
+          endereco: live.address,
           total: live.total,
-          createdAt: 'Agora',
-          whatsappUrl: undefined,
+          status: normalizeBranchToLifecycleStatus(live.status),
         };
       }
     }
 
     return null;
   }, [trackedOrderId, orders, stores]);
+
+  const handleOpenTrackOrder = (orderId: string) => {
+    const cleanId = orderId.replace(/^#/, '').trim();
+    setTrackedOrderId(cleanId);
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', `/acompanhar/${encodeURIComponent(cleanId)}`);
+    }
+  };
 
   const handleClearTracking = (goHome = false) => {
     setTrackedOrderId(null);
@@ -579,8 +759,17 @@ export default function App() {
           setCommissionPct={setCommissionPct}
           activeCities={activeCities}
           setActiveCities={setActiveCities}
+          authUser={authUser}
+          onSignInGoogle={() => void handleGoogleSignIn()}
+          onSignOutGoogle={() => void handleGoogleSignOut()}
           onExitAdmin={() => setIsAdminMode(false)}
           onToast={showToast}
+        />
+      ) : trackedOrderId ? (
+        <TrackOrderPage
+          orderId={trackedOrderId}
+          localFallback={trackedLocalFallback}
+          onBackToApp={() => handleClearTracking(true)}
         />
       ) : (
         <div className="min-h-dvh bg-[#F8F9FA] text-gray-950 flex flex-col">
@@ -1137,109 +1326,6 @@ export default function App() {
               Acompanhe seus pedidos enviados pelo WhatsApp em tempo real
             </p>
 
-            {trackedOrderId && (
-              <div className="mb-4 bg-white rounded-3xl p-4 shadow-md border-2 border-[#D92027]/20">
-                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100">
-                  <div>
-                    <span className="inline-block text-[10px] font-extrabold uppercase tracking-wide text-[#D92027]">
-                      📍 Rastreio ao Vivo
-                    </span>
-                    <h2 className="text-base font-extrabold text-gray-950 tabular-nums">
-                      Pedido #{trackedOrderId}
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleClearTracking(false)}
-                    className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-[11px] font-bold transition"
-                  >
-                    Fechar rastreio
-                  </button>
-                </div>
-
-                {trackedOrderDetails ? (
-                  (() => {
-                    const statusLabels: Record<OrderStatus, string> = {
-                      recebido: 'Pedido recebido',
-                      preparo: 'Em preparo na cozinha',
-                      entrega: 'Saiu para entrega',
-                      entregue: 'Pedido entregue',
-                    };
-                    const stepNames = ['Recebido', 'Preparo', 'Em rota', 'Entregue'];
-                    const steps: OrderStatus[] = ['recebido', 'preparo', 'entrega', 'entregue'];
-                    const currentStepIdx = steps.indexOf(trackedOrderDetails.status);
-
-                    return (
-                      <div className="pt-3 space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-extrabold text-gray-900">
-                              {trackedOrderDetails.restaurantName}
-                            </p>
-                            <p className="text-xs text-gray-500 font-medium">
-                              Cliente: {trackedOrderDetails.customerName}
-                            </p>
-                          </div>
-                          <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">
-                            {statusLabels[trackedOrderDetails.status]}
-                          </span>
-                        </div>
-
-                        <div>
-                          <div className="grid grid-cols-4 gap-1.5 mb-1.5">
-                            {steps.map((step, i) => (
-                              <div
-                                key={step}
-                                className={`h-2 rounded-full transition-colors ${
-                                  i <= currentStepIdx ? 'bg-[#D92027]' : 'bg-gray-200'
-                                }`}
-                              />
-                            ))}
-                          </div>
-                          <div className="grid grid-cols-4 gap-1.5 text-[10px] font-bold text-center text-gray-500">
-                            {stepNames.map((label, i) => (
-                              <span
-                                key={label}
-                                className={i <= currentStepIdx ? 'text-[#D92027] font-extrabold' : ''}
-                              >
-                                {label}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-
-                        <p className="text-xs text-gray-700 font-semibold bg-gray-50 rounded-xl p-2.5 border border-gray-100">
-                          {trackedOrderDetails.itemsSummary}
-                        </p>
-
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="text-gray-500 truncate">
-                            {trackedOrderDetails.address} · {trackedOrderDetails.paymentLabel}
-                          </span>
-                          <span className="font-extrabold text-gray-950 shrink-0 tabular-nums">
-                            {formatBRL(trackedOrderDetails.total)}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })()
-                ) : (
-                  <div className="pt-3 text-center space-y-2.5">
-                    <p className="text-xs text-gray-600 font-medium">
-                      Não encontramos detalhes locais para o pedido #{trackedOrderId}. Confirme o status diretamente com o restaurante pelo WhatsApp.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => handleClearTracking(true)}
-                      className="px-4 py-2 rounded-xl bg-[#D92027] text-white text-xs font-extrabold transition active:scale-95"
-                    >
-                      Ver restaurantes
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
             {orders.length === 0 ? (
               <div className="bg-white rounded-3xl p-8 text-center border border-gray-100">
                 <p className="text-sm font-extrabold text-gray-900">Nenhum pedido ainda</p>
@@ -1252,12 +1338,14 @@ export default function App() {
                 {orders.map((order) => {
                   const statusLabels: Record<OrderStatus, string> = {
                     recebido: 'Pedido recebido',
-                    preparo: 'Em preparo na cozinha',
+                    preparo: 'PIX Confirmado • Em preparo',
                     entrega: 'Saiu para entrega',
                     entregue: 'Pedido entregue',
+                    recusado: 'Pedido recusado',
                   };
                   const steps: OrderStatus[] = ['recebido', 'preparo', 'entrega', 'entregue'];
-                  const currentStepIdx = steps.indexOf(order.status);
+                  const isRefused = order.status === 'recusado';
+                  const currentStepIdx = isRefused ? -1 : steps.indexOf(order.status);
 
                   return (
                     <div
@@ -1275,9 +1363,11 @@ export default function App() {
                         </div>
                         <span
                           className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold ${
-                            order.status === 'entregue'
-                              ? 'bg-gray-100 text-gray-700'
-                              : 'bg-emerald-50 text-emerald-700'
+                            isRefused
+                              ? 'bg-red-100 text-red-700'
+                              : order.status === 'entregue'
+                                ? 'bg-gray-100 text-gray-700'
+                                : 'bg-emerald-50 text-emerald-700'
                           }`}
                         >
                           {statusLabels[order.status]}
@@ -1285,16 +1375,18 @@ export default function App() {
                       </div>
 
                       {/* Barra de Progresso */}
-                      <div className="grid grid-cols-4 gap-1.5 my-3">
-                        {steps.map((step, i) => (
-                          <div
-                            key={step}
-                            className={`h-1.5 rounded-full transition-colors ${
-                              i <= currentStepIdx ? 'bg-[#D92027]' : 'bg-gray-200'
-                            }`}
-                          />
-                        ))}
-                      </div>
+                      {!isRefused && (
+                        <div className="grid grid-cols-4 gap-1.5 my-3">
+                          {steps.map((step, i) => (
+                            <div
+                              key={step}
+                              className={`h-1.5 rounded-full transition-colors ${
+                                i <= currentStepIdx ? 'bg-[#D92027]' : 'bg-gray-200'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      )}
 
                       <div className="space-y-1 text-xs text-gray-700">
                         {order.items.map((it) => (
@@ -1311,8 +1403,15 @@ export default function App() {
                             {formatBRL(order.total)}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2">
-                          {order.status !== 'entregue' && (
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenTrackOrder(order.id)}
+                            className="px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-[#EA580C] text-[11px] font-extrabold transition"
+                          >
+                            📍 Acompanhar
+                          </button>
+                          {order.status !== 'entregue' && order.status !== 'recusado' && (
                             <button
                               type="button"
                               onClick={() => advanceOrderStatus(order.id)}
@@ -1423,6 +1522,29 @@ export default function App() {
               </button>
 
               <PWAInstallMenuRow onToast={showToast} />
+
+              <button
+                type="button"
+                onClick={() =>
+                  authUser ? void handleGoogleSignOut() : void handleGoogleSignIn()
+                }
+                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-gray-50 transition"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-lg">☁️</span>
+                  <div>
+                    <p className="text-sm font-bold text-gray-900">
+                      {authUser ? 'Conta Google Conectada' : 'Conectar Conta Google'}
+                    </p>
+                    <p className="text-xs text-gray-500 truncate max-w-[220px]">
+                      {authUser
+                        ? `${authUser.email} (toque para sair)`
+                        : 'Sincronize pedidos na nuvem em tempo real'}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-gray-400 font-bold">&gt;</span>
+              </button>
 
               <button
                 type="button"
