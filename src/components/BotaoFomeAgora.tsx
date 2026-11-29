@@ -1,18 +1,36 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Zap, X, Check } from 'lucide-react';
 
 type BotaoFomeAgoraProps = {
   ativo: boolean;
   onAlternarFiltro: (ativo: boolean) => void;
   onRolarParaLojas?: () => void;
+  temSacolaAtiva?: boolean;
 };
 
 export function BotaoFomeAgora({
   ativo,
   onAlternarFiltro,
   onRolarParaLojas,
+  temSacolaAtiva = false,
 }: BotaoFomeAgoraProps) {
   const [minimizado, setMinimizado] = useState(false);
+  const [ocultoAoRolar, setOcultoAoRolar] = useState(false);
+
+  useEffect(() => {
+    let ultimaPosicao = window.scrollY;
+    const aoRolar = () => {
+      const posicaoAtual = window.scrollY;
+      if (posicaoAtual > 80 && posicaoAtual > ultimaPosicao + 2) setOcultoAoRolar(true);
+      else if (posicaoAtual < ultimaPosicao - 2) setOcultoAoRolar(false);
+      ultimaPosicao = posicaoAtual;
+    };
+    window.addEventListener('scroll', aoRolar, { passive: true });
+    return () => window.removeEventListener('scroll', aoRolar);
+  }, []);
+
+  const posicaoVertical = temSacolaAtiva ? 'bottom-[190px]' : 'bottom-[110px]';
+  const estadoRolagem = ocultoAoRolar ? 'translate-x-8 opacity-0 pointer-events-none' : 'translate-x-0 opacity-100';
 
   if (minimizado) {
     return (
@@ -21,9 +39,9 @@ export function BotaoFomeAgora({
         onClick={() => setMinimizado(false)}
         title="Mostrar filtro Fome Agora"
         aria-label="Mostrar filtro Fome Agora"
-        className="fixed bottom-36 right-4 z-40 w-9 h-9 rounded-full bg-[#EA580C] text-white shadow-md border-2 border-white flex items-center justify-center active:scale-95 transition"
+        className={`fixed ${posicaoVertical} right-4 z-40 w-9 h-9 rounded-full bg-[var(--saboro-yellow)] text-[var(--saboro-text)] shadow-md border-2 border-white flex items-center justify-center active:scale-95 transition-all duration-300 ${estadoRolagem}`}
       >
-        <Zap className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
+        <Zap className="w-3.5 h-3.5 fill-[var(--saboro-red)] text-[var(--saboro-red)]" />
       </button>
     );
   }
@@ -35,7 +53,7 @@ export function BotaoFomeAgora({
   };
 
   return (
-    <div className="fixed bottom-36 right-4 z-40 flex flex-col items-end">
+    <div className={`fixed ${posicaoVertical} right-4 z-40 flex flex-col items-end transition-all duration-300 ${estadoRolagem}`}>
       <button
         type="button"
         aria-label="Minimizar botão Fome Agora"
@@ -55,8 +73,8 @@ export function BotaoFomeAgora({
         aria-label={ativo ? 'Desativar filtro de lojas até 20 minutos' : 'Mostrar lojas com entrega em até 20 minutos'}
         className={`w-[54px] h-[54px] rounded-full border-2 border-white shadow-lg flex flex-col items-center justify-center text-center leading-none transition-all duration-200 active:scale-90 ${
           ativo
-            ? 'bg-[#15803D] ring-2 ring-emerald-500/30'
-            : 'bg-gradient-to-br from-[#EA580C] to-[#DC2626] hover:brightness-105'
+            ? 'bg-[var(--saboro-green)]'
+            : 'bg-[var(--saboro-yellow)] hover:brightness-105'
         }`}
       >
         {ativo ? (
@@ -69,10 +87,10 @@ export function BotaoFomeAgora({
         ) : (
           <>
             <Zap className="w-3.5 h-3.5 fill-amber-300 text-amber-300 mb-0.5" />
-            <span className="font-black text-[8px] text-white uppercase tracking-tight leading-none">
+            <span className="font-black text-[8px] text-[var(--saboro-text)] uppercase tracking-tight leading-none">
               FOME
             </span>
-            <span className="mt-0.5 bg-amber-300 text-gray-950 font-black text-[7.5px] px-1 py-[1px] rounded-full">
+            <span className="mt-0.5 bg-[var(--saboro-red)] text-white font-black text-[7.5px] px-1 py-[1px] rounded-full">
               20m
             </span>
           </>
