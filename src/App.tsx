@@ -14,6 +14,7 @@ import { BannerCarrossel3 } from './components/RestaurantesDestaqueCarousel';
 import { VitrineEntregaGratis } from './components/VitrineEntregaGratis';
 import { ListaLojasSaboro } from './components/ListaLojasSaboro';
 import { BotaoFomeAgora } from './components/BotaoFomeAgora';
+import { HeaderSaboro } from './components/HeaderSaboro';
 import { SplashScreen } from './components/SplashScreen';
 import { TrackOrderPage, TrackOrderViewData } from './components/TrackOrderPage';
 import {
@@ -964,72 +965,28 @@ export default function App() {
       ) : (
         <div className="min-h-dvh bg-[#F8F9FA] text-gray-950 flex flex-col">
 
-      {/* Cabeçalho Sticky (Apenas na aba Início ou cabeçalho compacto global) */}
+      {/* Cabeçalho principal Saborô */}
       {activeTab === 'inicio' && (
-        <header className="sticky top-0 z-30 bg-[#F8F9FA]/95 backdrop-blur-md border-b border-gray-200/40">
-          <div className="w-full max-w-[480px] md:max-w-3xl lg:max-w-5xl mx-auto px-4 pt-3 pb-2.5 flex items-center justify-between gap-2">
-            <SaboroLogo
-              onClick={() => {
-                setActiveTab('inicio');
-                setSelectedCategory('Todos');
-                setHomeSearch('');
-              }}
-            />
-
-            {/* Seletor de Bairro */}
-            <button
-              type="button"
-              onClick={() => setIsNeighborhoodModalOpen(true)}
-              className="flex-1 max-w-[186px] md:max-w-[240px] min-h-[40px] bg-[#EAECEF] hover:bg-gray-200/80 active:scale-95 transition px-3 py-2 rounded-full flex items-center justify-center gap-1.5 text-xs font-semibold text-gray-800"
-            >
-              <svg className="w-3.5 h-3.5 text-gray-900 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z" />
-              </svg>
-              <span className="truncate">
-                {hasChosenNeighborhood ? currentNeighborhood.label : 'Selecionar bairro'}
-              </span>
-              <svg className="w-3.5 h-3.5 text-gray-600 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path
-                  fillRule="evenodd"
-                  d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </button>
-
-            {/* Sino e Avatar */}
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsNotificationsOpen(true)}
-                aria-label="Notificações"
-                className="relative w-10 h-10 rounded-full hover:bg-gray-200/70 active:scale-90 transition flex items-center justify-center"
-              >
-                <svg className="w-6 h-6 text-gray-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"
-                  />
-                </svg>
-                {unreadNotifCount > 0 && (
-                  <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#D92027] text-white text-[10px] font-extrabold flex items-center justify-center shadow tabular-nums">
-                    {unreadNotifCount}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('perfil')}
-                aria-label="Perfil do usuário"
-                className="w-9 h-9 rounded-full bg-[#D92027] text-white font-extrabold text-sm flex items-center justify-center shadow-sm active:scale-90 transition"
-              >
-                K
-              </button>
-            </div>
-          </div>
-        </header>
+        <div className="sticky top-0 z-30 w-full max-w-[480px] md:max-w-3xl lg:max-w-5xl mx-auto">
+          <HeaderSaboro
+            nomeUsuario={authUser?.displayName?.trim().split(/\\s+/)[0] || 'Olá'}
+            cidadeAtual={currentNeighborhood.cityState}
+            cidadesDisponiveis={activeCities}
+            notificacoesNaoLidas={unreadNotifCount}
+            onTrocarCidade={(cidade) => {
+              const bairroDaCidade = NEIGHBORHOODS.find((bairro) => bairro.cityState === cidade);
+              if (bairroDaCidade) {
+                setSelectedNeighborhoodId(bairroDaCidade.id);
+                setHasChosenNeighborhood(true);
+                showToast(`Entrega definida para ${bairroDaCidade.label}`);
+              } else {
+                setIsNeighborhoodModalOpen(true);
+              }
+            }}
+            onAbrirClube={() => setActiveTab('cupons')}
+            onAbrirNotificacoes={() => setIsNotificationsOpen(true)}
+          />
+        </div>
       )}
 
       {/* Área Principal de Conteúdo */}
