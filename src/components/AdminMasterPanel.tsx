@@ -8,6 +8,7 @@ import {
   OrderStatus,
   Restaurant,
 } from '../types/saboro';
+import { gerarLinkWhatsAppPedido } from '../utils/whatsappOrder';
 
 interface AdminMasterPanelProps {
   stores: Restaurant[];
@@ -802,9 +803,16 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {currentStore.liveOrders.map((o) => {
                     const meta = statusMeta[o.status];
-                    const waLink = `https://wa.me/${o.phone}?text=${encodeURIComponent(
-                      `Olá ${o.customer}! Seu pedido ${o.id} na ${currentStore.name} (Saborô.) está ${meta.label.toLowerCase()}.`
-                    )}`;
+                    const cleanOrderId = o.id.replace(/^#/, '');
+                    const pedidoPayload = {
+                      id: cleanOrderId,
+                      codigo: cleanOrderId,
+                      clienteNome: o.customer,
+                      clienteTelefone: o.phone,
+                      lojaNome: currentStore.name,
+                    };
+                    const waPixLink = gerarLinkWhatsAppPedido(pedidoPayload, 'pix_recebido');
+                    const waRotaLink = gerarLinkWhatsAppPedido(pedidoPayload, 'em_rota');
                     return (
                       <div
                         key={o.id}
@@ -827,22 +835,32 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
                           {o.address} · {o.payment} ·{' '}
                           <strong className="text-gray-900">{formatBRL(o.total)}</strong>
                         </p>
-                        <div className="flex gap-2 pt-1">
+                        <div className="space-y-2 pt-1">
                           <button
                             type="button"
                             onClick={() => advanceStoreOrder(o.id)}
-                            className="flex-1 min-h-[42px] py-2 px-3 rounded-xl bg-[#D92027] hover:bg-red-700 text-white text-xs font-extrabold transition"
+                            className="w-full min-h-[42px] py-2 px-3 rounded-xl bg-[#D92027] hover:bg-red-700 text-white text-xs font-extrabold transition"
                           >
                             {meta.btn}
                           </button>
-                          <a
-                            href={waLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="min-h-[42px] px-4 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs font-extrabold transition flex items-center justify-center"
-                          >
-                            WhatsApp
-                          </a>
+                          <div className="grid grid-cols-2 gap-2">
+                            <a
+                              href={waPixLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="min-h-[40px] px-2.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white text-[11px] font-extrabold transition flex items-center justify-center text-center leading-tight"
+                            >
+                              ✅ WhatsApp PIX
+                            </a>
+                            <a
+                              href={waRotaLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="min-h-[40px] px-2.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-extrabold transition flex items-center justify-center text-center leading-tight"
+                            >
+                              🛵 WhatsApp Rota
+                            </a>
+                          </div>
                         </div>
                       </div>
                     );

@@ -69,8 +69,24 @@ function spawnCouponBurst(originX: number, originY: number) {
   }
 }
 
+function extractTrackedOrderIdFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const match = window.location.pathname.match(/^\/acompanhar\/([^/]+)/i);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]).replace(/^#/, '').trim() || null;
+  } catch {
+    return match[1].replace(/^#/, '').trim() || null;
+  }
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<TabKey>('inicio');
+  const [trackedOrderId, setTrackedOrderId] = useState<string | null>(() =>
+    extractTrackedOrderIdFromUrl()
+  );
+  const [activeTab, setActiveTab] = useState<TabKey>(() =>
+    extractTrackedOrderIdFromUrl() ? 'pedidos' : 'inicio'
+  );
   const [selectedCategory, setSelectedCategory] = useState<CategoryKey>('Todos');
   const [homeSearch, setHomeSearch] = useState('');
   const [tabSearch, setTabSearch] = useState('');
@@ -155,7 +171,7 @@ export default function App() {
 
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(() => !extractTrackedOrderIdFromUrl());
   const [isCouponsPopupOpen, setIsCouponsPopupOpen] = useState(false);
   const [isNeighborhoodModalOpen, setIsNeighborhoodModalOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -469,6 +485,68 @@ export default function App() {
         return { ...o, status: nextStatus };
       })
     );
+  };
+
+  const trackedOrderDetails = useMemo(() => {
+    if (!trackedOrderId) return null;
+    const normalized = trackedOrderId.replace(/^#/, '').toLowerCase();
+
+    const localOrder = orders.find(
+      (o) => o.id.replace(/^#/, '').toLowerCase() === normalized
+    );
+    if (localOrder) {
+      return {
+        id: localOrder.id.replace(/^#/, ''),
+        restaurantName: localOrder.restaurantName,
+        customerName: localOrder.customerName,
+        status: localOrder.status,
+        itemsSummary: localOrder.items.map((it) => `${it.qty}x ${it.name}`).join(', '),
+        address: `${localOrder.address} · ${localOrder.neighborhood}`,
+        paymentLabel: localOrder.paymentLabel,
+        total: localOrder.total,
+        createdAt: localOrder.createdAt,
+        whatsappUrl: localOrder.whatsappUrl,
+      };
+    }
+
+    for (const store of stores) {
+      const live = store.liveOrders.find(
+        (lo) => lo.id.replace(/^#/, '').toLowerCase() === normalized
+      );
+      if (live) {
+        const mappedStatus: OrderStatus =
+          live.status === 'novo'
+            ? 'recebido'
+            : live.status === 'preparo'
+              ? 'preparo'
+              : 'entrega';
+        return {
+          id: live.id.replace(/^#/, ''),
+          restaurantName: store.name,
+          customerName: live.customer,
+          status: mappedStatus,
+          itemsSummary: live.items,
+          address: live.address,
+          paymentLabel: live.payment,
+          total: live.total,
+          createdAt: 'Agora',
+          whatsappUrl: undefined,
+        };
+      }
+    }
+
+    return null;
+  }, [trackedOrderId, orders, stores]);
+
+  const handleClearTracking = (goHome = false) => {
+    setTrackedOrderId(null);
+    if (
+      typeof window !== 'undefined' &&
+      window.location.pathname.toLowerCase().startsWith('/acompanhar/')
+    ) {
+      window.history.replaceState({}, '', '/');
+    }
+    if (goHome) setActiveTab('inicio');
   };
 
   return (
@@ -1058,6 +1136,109 @@ export default function App() {
             <p className="text-xs text-gray-500 font-medium mb-4">
               Acompanhe seus pedidos enviados pelo WhatsApp em tempo real
             </p>
+
+            {trackedOrderId && (
+              <div className="mb-4 bg-white rounded-3xl p-4 shadow-md border-2 border-[#D92027]/20">
+                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100">
+                  <div>
+                    <span className="inline-block text-[10px] font-extrabold uppercase tracking-wide text-[#D92027]">
+                      📍 Rastreio ao Vivo
+                    </span>
+                    <h2 className="text-base font-extrabold text-gray-950 tabular-nums">
+                      Pedido #{trackedOrderId}
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleClearTracking(false)}
+                    className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-[11px] font-bold transition"
+                  >
+                    Fechar rastreio
+                  </button>
+                </div>
+
+                {trackedOrderDetails ? (
+                  (() => {
+                    const statusLabels: Record<OrderStatus, string> = {
+                      recebido: 'Pedido recebido',
+                      preparo: 'Em preparo na cozinha',
+                      entrega: 'Saiu para entrega',
+                      entregue: 'Pedido entregue',
+                    };
+                    const stepNames = ['Recebido', 'Preparo', 'Em rota', 'Entregue'];
+                    const steps: OrderStatus[] = ['recebido', 'preparo', 'entrega', 'entregue'];
+                    const currentStepIdx = steps.indexOf(trackedOrderDetails.status);
+
+                    return (
+                      <div className="pt-3 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-extrabold text-gray-900">
+                              {trackedOrderDetails.restaurantName}
+                            </p>
+                            <p className="text-xs text-gray-500 font-medium">
+                              Cliente: {trackedOrderDetails.customerName}
+                            </p>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">
+                            {statusLabels[trackedOrderDetails.status]}
+                          </span>
+                        </div>
+
+                        <div>
+                          <div className="grid grid-cols-4 gap-1.5 mb-1.5">
+                            {steps.map((step, i) => (
+                              <div
+                                key={step}
+                                className={`h-2 rounded-full transition-colors ${
+                                  i <= currentStepIdx ? 'bg-[#D92027]' : 'bg-gray-200'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                          <div className="grid grid-cols-4 gap-1.5 text-[10px] font-bold text-center text-gray-500">
+                            {stepNames.map((label, i) => (
+                              <span
+                                key={label}
+                                className={i <= currentStepIdx ? 'text-[#D92027] font-extrabold' : ''}
+                              >
+                                {label}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-gray-700 font-semibold bg-gray-50 rounded-xl p-2.5 border border-gray-100">
+                          {trackedOrderDetails.itemsSummary}
+                        </p>
+
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="text-gray-500 truncate">
+                            {trackedOrderDetails.address} · {trackedOrderDetails.paymentLabel}
+                          </span>
+                          <span className="font-extrabold text-gray-950 shrink-0 tabular-nums">
+                            {formatBRL(trackedOrderDetails.total)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })()
+                ) : (
+                  <div className="pt-3 text-center space-y-2.5">
+                    <p className="text-xs text-gray-600 font-medium">
+                      Não encontramos detalhes locais para o pedido #{trackedOrderId}. Confirme o status diretamente com o restaurante pelo WhatsApp.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleClearTracking(true)}
+                      className="px-4 py-2 rounded-xl bg-[#D92027] text-white text-xs font-extrabold transition active:scale-95"
+                    >
+                      Ver restaurantes
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
             {orders.length === 0 ? (
               <div className="bg-white rounded-3xl p-8 text-center border border-gray-100">
