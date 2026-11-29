@@ -4,7 +4,7 @@ import type { User } from 'firebase/auth';
 import { AdminMasterPanel } from './components/AdminMasterPanel';
 import { CheckoutOverlay } from './components/CheckoutOverlay';
 import { CouponsPopupModal } from './components/CouponsPopupModal';
-import { RestaurantCardArtwork, SaboroLogo } from './components/FoodIllustrations';
+import { RestaurantCardArtwork } from './components/FoodIllustrations';
 import { CategoriasCarousel } from './components/CategoriasCarousel';
 import { PainelRestaurante } from './components/PainelRestaurante';
 import { PainelRestauranteProtegido } from './components/PainelRestauranteProtegido';
