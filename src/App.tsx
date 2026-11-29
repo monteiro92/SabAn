@@ -1066,6 +1066,18 @@ export default function App() {
             <div className="mt-5 px-4">
               <BannerCarrossel3
                 cidadeFiltro={currentNeighborhood.cityState}
+                dadosLoja={Object.fromEntries(stores.map((store) => [
+                  store.id,
+                  {
+                    nota: store.rating.toFixed(1),
+                    tempo: store.eta,
+                    taxa: hasChosenNeighborhood
+                      ? (Math.round(getEffectiveDeliveryFee(store, currentNeighborhood) * 100) === 0
+                        ? 'Grátis'
+                        : formatBRL(getEffectiveDeliveryFee(store, currentNeighborhood)))
+                      : 'Selecione bairro',
+                  },
+                ]))}
                 onSelecionarLoja={(lojaId) => {
                   if (stores.some((store) => store.id === lojaId)) {
                     setOpenMenuRestaurantId(lojaId);
