@@ -125,10 +125,10 @@ export function SeletorAvatarPerfil({
     }
     const anterior = selecionado;
     setSelecionado(avatarId);
+    setAberto(false);
 
     if (!userId) {
       onSalvar?.(avatarId);
-      setAberto(false);
       return;
     }
 
