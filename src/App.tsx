@@ -13,6 +13,7 @@ import { RestaurantMenuSheet } from './components/RestaurantMenuSheet';
 import { BannerCarrossel3 } from './components/RestaurantesDestaqueCarousel';
 import { VitrineEntregaGratis } from './components/VitrineEntregaGratis';
 import { ListaLojasSaboro } from './components/ListaLojasSaboro';
+import { BotaoFomeAgora } from './components/BotaoFomeAgora';
 import { SplashScreen } from './components/SplashScreen';
 import { TrackOrderPage, TrackOrderViewData } from './components/TrackOrderPage';
 import {
@@ -58,6 +59,12 @@ const STORAGE_KEYS = {
   COUPONS_LIST: 'saboro_coupons_list_v2',
   COMMISSION: 'saboro_commission_v1',
 };
+
+function getEtaMaxMinutes(eta: string): number | null {
+  const numbers = eta.match(/\\d+/g)?.map(Number) ?? [];
+  if (numbers.length === 0) return null;
+  return numbers.length > 1 ? Math.max(...numbers) : numbers[0];
+}
 
 function spawnCouponBurst(originX: number, originY: number) {
   const wave = document.createElement('div');
@@ -137,6 +144,8 @@ export default function App() {
   const [homeSearch, setHomeSearch] = useState('');
   const [tabSearch, setTabSearch] = useState('');
   const [bannerIndex, setBannerIndex] = useState(1);
+  const [fomeAgoraAtivo, setFomeAgoraAtivo] = useState(false);
+  const lojasSectionRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState<string>(() => {
     try {
@@ -538,6 +547,10 @@ export default function App() {
     return stores.filter((r) => {
       const catMatch = selectedCategory === 'Todos' || r.category === selectedCategory;
       if (!catMatch) return false;
+      if (fomeAgoraAtivo) {
+        const tempoMaximo = getEtaMaxMinutes(r.eta);
+        if (!r.isOpen || tempoMaximo === null || tempoMaximo > 20) return false;
+      }
       if (!q) return true;
       const inStore =
         r.name.toLowerCase().includes(q) ||
@@ -549,7 +562,7 @@ export default function App() {
       );
       return inStore || inMenu;
     });
-  }, [stores, selectedCategory, homeSearch]);
+  }, [stores, selectedCategory, homeSearch, fomeAgoraAtivo]);
 
   const ofertasEntregaGratis = useMemo(() => {
     const imagensPorCategoria: Record<string, string> = {
@@ -1183,7 +1196,7 @@ export default function App() {
             </div>
 
             {/* Seção: Restaurantes em destaque */}
-            <div className="px-4 mt-5">
+            <div ref={lojasSectionRef} className="px-4 mt-5 scroll-mt-4">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-[19px] font-extrabold text-gray-950 tracking-tight">
                   Restaurantes em destaque
@@ -1679,6 +1692,18 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {activeTab === 'inicio' && !isCheckoutOpen && (
+        <BotaoFomeAgora
+          ativo={fomeAgoraAtivo}
+          onAlternarFiltro={setFomeAgoraAtivo}
+          onRolarParaLojas={() => {
+            window.requestAnimationFrame(() => {
+              lojasSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+          }}
+        />
+      )}
 
       {/* Botão Flutuante 'Ver Sacola & Comprar' */}
       {cartQty > 0 && !isCheckoutOpen && (
