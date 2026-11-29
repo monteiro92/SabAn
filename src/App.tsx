@@ -3,6 +3,7 @@ import { AdminMasterPanel } from './components/AdminMasterPanel';
 import { CheckoutOverlay } from './components/CheckoutOverlay';
 import { CouponsPopupModal } from './components/CouponsPopupModal';
 import { CategoryIcon, RestaurantCardArtwork, SaboroLogo } from './components/FoodIllustrations';
+import { OfflineIndicator, PWAInstallMenuRow } from './components/PWAInstallBanner';
 import { RestaurantMenuSheet } from './components/RestaurantMenuSheet';
 import { SplashScreen } from './components/SplashScreen';
 import {
@@ -472,6 +473,8 @@ export default function App() {
 
   return (
     <>
+      <OfflineIndicator />
+
       {/* Toast Flutuante Global */}
       {toastMsg && (
         <div
@@ -1237,6 +1240,8 @@ export default function App() {
                 </div>
                 <span className="text-gray-400 font-bold">&gt;</span>
               </button>
+
+              <PWAInstallMenuRow onToast={showToast} />
 
               <button
                 type="button"
