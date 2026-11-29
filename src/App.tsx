@@ -68,6 +68,17 @@ function getEtaMaxMinutes(eta: string): number | null {
   return numbers.length > 1 ? Math.max(...numbers) : numbers[0];
 }
 
+function getEffectiveDeliveryFee(
+  store: Pick<Restaurant, 'deliveryFee'>,
+  neighborhood?: { extraFee?: number } | null
+): number {
+  const baseFee = Number(store.deliveryFee ?? 0);
+  const extraFee = Number(neighborhood?.extraFee ?? 0);
+  const safeBaseFee = Number.isFinite(baseFee) ? baseFee : 0;
+  const safeExtraFee = Number.isFinite(extraFee) ? extraFee : 0;
+  return Math.round((safeBaseFee + safeExtraFee) * 100) / 100;
+}
+
 function spawnCouponBurst(originX: number, originY: number) {
   const wave = document.createElement('div');
   wave.className = 'radial-wave-burst';
@@ -568,19 +579,16 @@ export default function App() {
   }, [stores, selectedCategory, homeSearch, fomeAgoraAtivo]);
 
   const ofertasEntregaGratis = useMemo(() => {
-    const imagensPorCategoria: Record<string, string> = {
-      Lanches: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=400&q=80',
-      Pizzas: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80',
-      Restaurantes: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
-      Bebidas: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=400&q=80',
-    };
+    // Sem confirmação do bairro, a taxa adicional é desconhecida:
+    // não anunciamos entrega grátis até o cliente selecionar a região.
+    if (!hasChosenNeighborhood) return [];
 
     return stores
       .filter(
         (store) =>
           store.city === currentNeighborhood.cityState &&
           store.isOpen &&
-          store.deliveryFee === 0
+          Math.round(getEffectiveDeliveryFee(store, currentNeighborhood) * 100) === 0
       )
       .flatMap((store) =>
         store.menu
@@ -594,12 +602,10 @@ export default function App() {
             tempo: store.eta,
             entregaGratis: true,
             destaque: Boolean(item.tag),
-            imagemUrl:
-              imagensPorCategoria[store.category] ||
-              'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
+            imagemUrl: item.imageUrl || '',
           }))
       );
-  }, [stores, currentNeighborhood.cityState]);
+  }, [stores, currentNeighborhood, hasChosenNeighborhood]);
 
   const searchTabResults = useMemo(() => {
     const q = tabSearch.trim().toLowerCase();
@@ -1086,6 +1092,7 @@ export default function App() {
             <div className="px-4 mt-3">
               <VitrineEntregaGratis
                 itens={ofertasEntregaGratis}
+                emptyMessage={hasChosenNeighborhood ? 'Nenhum item com entrega grátis neste bairro.' : 'Selecione seu bairro para consultar a entrega grátis.'}
                 onSelecionarItem={(item) => {
                   const lojaExiste = stores.some((store) => store.id === item.lojaId);
                   if (lojaExiste) {
@@ -1205,8 +1212,10 @@ export default function App() {
                     emDestaque: rest.emDestaque,
                     tempo: rest.eta,
                     aberta: rest.isOpen,
-                    entregaGratis: rest.deliveryFee === 0,
-                    taxaEntrega: formatBRL(rest.deliveryFee),
+                    entregaGratis: hasChosenNeighborhood && Math.round(getEffectiveDeliveryFee(rest, currentNeighborhood) * 100) === 0,
+                    taxaEntrega: hasChosenNeighborhood
+                      ? formatBRL(getEffectiveDeliveryFee(rest, currentNeighborhood))
+                      : 'Selecione bairro',
                     cupomTexto: cupom ? (cupom.discountLabel + ' ' + cupom.discountSuffix).trim() : undefined,
                     icone: rest.icon,
                     corFundo: rest.cardGradient,
