@@ -129,7 +129,7 @@ export function BannerCarrossel3({ cidadeFiltro, onSelecionarLoja }: Props) {
     <section className="space-y-2.5" aria-label="Restaurantes em destaque">
       <div className="flex items-center justify-between px-1">
         <h2 className="text-base font-extrabold text-gray-900">Restaurantes em destaque</h2>
-        <span className="text-[11px] font-bold text-gray-400">{indiceAtivo + 1} / 3</span>
+        
       </div>
 
       <div
@@ -168,7 +168,7 @@ export function BannerCarrossel3({ cidadeFiltro, onSelecionarLoja }: Props) {
             aria-label={`Ir para banner ${index + 1}`}
             aria-current={indiceAtivo === index ? 'true' : undefined}
             onClick={() => irParaSlide(index)}
-            className={`h-1.5 rounded-full transition-all duration-300 ${indiceAtivo === index ? 'w-6 bg-[#EA580C]' : 'w-1.5 bg-gray-300'}`}
+            className={`h-1.5 rounded-full transition-all duration-300 ${indiceAtivo === index ? 'w-6 bg-[var(--saboro-red)]' : 'w-1.5 bg-gray-300'}`}
           />
         ))}
       </div>
