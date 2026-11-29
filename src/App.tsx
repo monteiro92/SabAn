@@ -12,6 +12,7 @@ import { OfflineIndicator, PWAInstallMenuRow } from './components/PWAInstallBann
 import { RestaurantMenuSheet } from './components/RestaurantMenuSheet';
 import { BannerCarrossel3 } from './components/RestaurantesDestaqueCarousel';
 import { VitrineEntregaGratis } from './components/VitrineEntregaGratis';
+import { ListaLojasSaboro } from './components/ListaLojasSaboro';
 import { SplashScreen } from './components/SplashScreen';
 import { TrackOrderPage, TrackOrderViewData } from './components/TrackOrderPage';
 import {
@@ -1200,125 +1201,31 @@ export default function App() {
                 </button>
               </div>
 
-              {filteredHomeRestaurants.length === 0 ? (
-                <div className="bg-white rounded-3xl p-8 text-center border border-gray-100 shadow-xs">
-                  <p className="text-sm font-extrabold text-gray-900">
-                    Nenhum restaurante encontrado
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    Tente limpar a busca ou selecionar a categoria Todos.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedCategory('Todos');
-                      setHomeSearch('');
-                    }}
-                    className="mt-4 px-4 py-2 rounded-full bg-[#D92027] text-white text-xs font-extrabold"
-                  >
-                    Mostrar todos
-                  </button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  {filteredHomeRestaurants.map((rest) => (
-                    <button
-                      key={rest.id}
-                      type="button"
-                      onClick={() => setOpenMenuRestaurantId(rest.id)}
-                      className={`bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 text-left active:scale-[0.97] hover:shadow-md transition flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D92027] ${
-                        !rest.isOpen ? 'opacity-75' : ''
-                      }`}
-                    >
-                      {/* Topo artístico com gradiente e ilustração */}
-                      <div
-                        className="relative w-full h-[116px] px-3 pt-2.5 flex flex-col items-center justify-between overflow-hidden"
-                        style={{ background: rest.cardGradient }}
-                      >
-                        {/* Badge no canto superior direito */}
-                        <span
-                          className={`self-end text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs ${
-                            rest.isOpen ? 'bg-[#D92027]' : 'bg-gray-700'
-                          }`}
-                        >
-                          {rest.isOpen ? rest.promoBadge : 'Fechada'}
-                        </span>
-
-                        {/* Nome estilizado no card */}
-                        <div className="text-center leading-tight my-auto">
-                          {rest.id === 'brasa' ? (
-                            <div className="flex flex-col items-center">
-                              <span className="text-xs leading-none mb-0.5">🔥</span>
-                              <p className="text-[15px] font-extrabold text-white leading-none">
-                                {rest.displayPart1}
-                                <span className="text-amber-400">{rest.displayPart2}</span>
-                              </p>
-                              <p className="text-[10px] font-semibold text-gray-300 mt-0.5">
-                                {rest.subtitle}
-                              </p>
-                            </div>
-                          ) : rest.id === 'top-sabor' ? (
-                            <div className="flex flex-col items-center">
-                              <p className="text-[11px] italic font-bold text-gray-200 leading-none">
-                                {rest.displayPart1}
-                              </p>
-                              <p className="text-[15px] font-extrabold text-amber-400 leading-tight">
-                                {rest.displayPart2}
-                              </p>
-                            </div>
-                          ) : rest.id === 'acai-vale' ? (
-                            <div className="flex flex-col items-center">
-                              <p className="text-[15px] font-extrabold text-white leading-none">
-                                {rest.displayPart1}{' '}
-                                <span className="text-purple-200">{rest.displayPart2}</span>
-                              </p>
-                              <p className="text-[10px] font-medium text-purple-200 mt-1">
-                                {rest.subtitle}
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="flex flex-col items-center">
-                              <p className="text-[14px] font-extrabold text-white leading-none">
-                                {rest.displayPart1}{' '}
-                                <span className="text-amber-400">{rest.displayPart2}</span>
-                              </p>
-                              <p className="text-[10px] font-medium text-gray-300 mt-1">
-                                {rest.subtitle}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Ilustração Vetorial */}
-                        <RestaurantCardArtwork id={rest.id} category={rest.category} />
-                      </div>
-
-                      {/* Rodapé do Card: Nota e Taxa */}
-                      <div className="px-3 py-2.5 bg-white flex items-center justify-between text-xs tabular-nums">
-                        <span className="font-extrabold text-gray-900 flex items-center gap-1">
-                          <span className="text-amber-400">★</span>
-                          <span>{rest.rating.toFixed(1)}</span>
-                        </span>
-                        <span
-                          className={`font-extrabold ${
-                            !rest.isOpen
-                              ? 'text-gray-500'
-                              : rest.deliveryFee === 0
-                              ? 'text-emerald-600'
-                              : 'text-gray-700'
-                          }`}
-                        >
-                          {!rest.isOpen
-                            ? 'Fechada'
-                            : rest.deliveryFee === 0
-                            ? 'Grátis'
-                            : formatBRL(rest.deliveryFee)}
-                        </span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
+              <ListaLojasSaboro
+                lojas={filteredHomeRestaurants.map((rest) => {
+                  const cupom = coupons.find(
+                    (item) =>
+                      item.active !== false &&
+                      (item.restaurantId === rest.id || item.restaurantId === 'all')
+                  );
+                  return {
+                    id: rest.id,
+                    nome: rest.name,
+                    nota: rest.rating,
+                    selo: rest.isOpen && rest.promoBadge && rest.promoBadge !== 'Nova Loja'
+                      ? rest.promoBadge
+                      : undefined,
+                    tempo: rest.eta,
+                    aberta: rest.isOpen,
+                    entregaGratis: rest.deliveryFee === 0,
+                    taxaEntrega: formatBRL(rest.deliveryFee),
+                    cupomTexto: cupom ? (cupom.discountLabel + ' ' + cupom.discountSuffix).trim() : undefined,
+                    icone: rest.icon,
+                    corFundo: rest.cardGradient,
+                  };
+                })}
+                onAbrirLoja={(loja) => setOpenMenuRestaurantId(loja.id)}
+              />}
             </div>
           </div>
         )}
