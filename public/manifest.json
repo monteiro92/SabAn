@@ -3,8 +3,8 @@
   "short_name": "Saborô",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#D81E18",
-  "theme_color": "#D81E18",
+  "background_color": "#FAF7F2",
+  "theme_color": "#D3171E",
   "icons": [
     {
       "src": "/icon-192.png",
