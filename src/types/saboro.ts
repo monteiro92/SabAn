@@ -57,6 +57,11 @@ export interface Restaurant {
   category: Exclude<CategoryKey, 'Todos'>;
   icon: string;
   rating: number;
+  logoUrl?: string;
+  seloVerificado?: boolean;
+  seloAte?: string;
+  seloQualidade?: string;
+  emDestaque?: boolean;
   deliveryFee: number;
   eta: string;
   promoBadge: string;
