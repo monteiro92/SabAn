@@ -358,3 +358,22 @@
   animation: splashDotPulse 1.2s ease-in-out 0.4s infinite;
 }
 
+
+/* Superfícies e textos da home acompanham o tema do sistema. */
+.saboro-app .bg-white { background-color: var(--saboro-surface); }
+.saboro-app .text-gray-950,
+.saboro-app .text-gray-900,
+.saboro-app .text-gray-800 { color: var(--saboro-text); }
+.saboro-app .text-gray-600,
+.saboro-app .text-gray-500 { color: var(--saboro-muted); }
+.saboro-app .border-gray-100,
+.saboro-app .border-gray-200 { border-color: var(--saboro-border); }
+
+@media (prefers-color-scheme: dark) {
+  .saboro-app .bg-gray-50,
+  .saboro-app .bg-gray-100 { background-color: var(--saboro-surface); }
+  .saboro-app .divide-gray-100 > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--saboro-border);
+  }
+  .saboro-app input::placeholder { color: var(--saboro-muted); }
+}
