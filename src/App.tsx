@@ -158,7 +158,15 @@ export default function App() {
   const [tabSearch, setTabSearch] = useState('');
   const [bannerIndex, setBannerIndex] = useState(1);
   const [fomeAgoraAtivo, setFomeAgoraAtivo] = useState(false);
+  const [compactHeaderVisible, setCompactHeaderVisible] = useState(false);
   const lojasSectionRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const atualizarHeaderCompacto = () => setCompactHeaderVisible(window.scrollY > 150);
+    window.addEventListener('scroll', atualizarHeaderCompacto, { passive: true });
+    atualizarHeaderCompacto();
+    return () => window.removeEventListener('scroll', atualizarHeaderCompacto);
+  }, []);
 
   const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState<string>(() => {
     try {
@@ -994,6 +1002,17 @@ export default function App() {
             onAbrirClube={() => setActiveTab('cupons')}
             onAbrirNotificacoes={() => setIsNotificationsOpen(true)}
           />
+        </div>
+      )}
+      {activeTab === 'inicio' && compactHeaderVisible && (
+        <div className="fixed inset-x-0 top-0 z-[55] flex items-center justify-between bg-[var(--saboro-red)] px-4 pb-2 pt-[calc(env(safe-area-inset-top)+8px)] text-white shadow-md">
+          <button type="button" onClick={() => setIsNeighborhoodModalOpen(true)} aria-label={`Alterar local de entrega: ${currentNeighborhood.cityState}`} className="flex min-w-0 items-center gap-1 text-sm font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            <span className="truncate">📍 {currentNeighborhood.cityState}</span>
+          </button>
+          <button type="button" onClick={() => setIsNotificationsOpen(true)} aria-label={unreadNotifCount > 0 ? `Notificações, ${unreadNotifCount} não lidas` : 'Notificações'} className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+            {unreadNotifCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--saboro-yellow)] px-1 text-[9px] font-black text-[#241B19]">{unreadNotifCount > 99 ? '99+' : unreadNotifCount}</span>}
+          </button>
         </div>
       )}
 
