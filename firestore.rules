@@ -259,5 +259,12 @@ service cloud.firestore {
       allow get, list: if true;
       allow create, update, delete: if isAdmin();
     }
+    // Public city directory: clients can list active service cities.
+    // Only verified Master administrators can create, update or delete.
+    match /cidades_atendidas/{cidadeId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
   }
 }
