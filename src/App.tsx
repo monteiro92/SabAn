@@ -15,6 +15,7 @@ import { VitrineEntregaGratis } from './components/VitrineEntregaGratis';
 import { ListaLojasSaboro } from './components/ListaLojasSaboro';
 import { BotaoFomeAgora } from './components/BotaoFomeAgora';
 import { HeaderSaboro } from './components/HeaderSaboro';
+import { AvatarBadge, SeletorAvatarPerfil } from './components/SeletorAvatarPerfil';
 import { SplashScreen } from './components/SplashScreen';
 import { TrackOrderPage, TrackOrderViewData } from './components/TrackOrderPage';
 import {
@@ -232,6 +233,7 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [couponBtnBouncing, setCouponBtnBouncing] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
+  const [customerAvatarId, setCustomerAvatarId] = useState('chef-laranja');
   const [isPartnerAuthOpen, setIsPartnerAuthOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' &&
     /^\/parceiros?$/i.test(window.location.pathname)
@@ -1517,18 +1519,27 @@ export default function App() {
         {activeTab === 'perfil' && (
           <div className="px-4 pt-4">
             <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-[#D92027] text-white text-2xl font-extrabold flex items-center justify-center shadow shrink-0">
-                K
-              </div>
-              <div>
-                <h1 className="text-lg font-extrabold text-gray-900">Kacio Monteiro</h1>
+              <AvatarBadge avatarId={customerAvatarId} size="lg" />
+              <div className="min-w-0">
+                <h1 className="text-lg font-extrabold text-gray-900 truncate">
+                  {authUser?.displayName || authUser?.email?.split('@')[0] || 'Cliente Saborô'}
+                </h1>
                 <p className="text-xs text-gray-500 font-medium">
                   {currentNeighborhood.cityState} · {currentNeighborhood.label}
                 </p>
                 <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">
-                  Cliente Saborô VIP
+                  Cliente Saborô
                 </span>
               </div>
+            </div>
+
+            <div className="mt-4">
+              <SeletorAvatarPerfil
+                userId={authUser?.uid}
+                avatarAtual={customerAvatarId}
+                onSalvar={setCustomerAvatarId}
+                onErro={showToast}
+              />
             </div>
 
             <div className="mt-4 bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100 divide-y divide-gray-100">
