@@ -69,7 +69,7 @@ export const AuthRestaurante: React.FC<AuthRestauranteProps> = ({
           email: 'demo@saboro.pro',
           aberta: true,
         };
-        await setDoc(storeRef, { ...storeData, cidade: 'Balsas - MA', createdAt: serverTimestamp() });
+        await setDoc(storeRef, { ...storeData, createdAt: serverTimestamp() });
       }
       onLoginSuccess?.(credential.user, storeData);
     } catch (err: unknown) {
