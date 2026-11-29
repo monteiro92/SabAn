@@ -59,7 +59,7 @@ const SABORO_SUPPORT_WHATSAPP = ''; // Configure aqui se o número oficial não 
 const APP_VERSION = '1.0.0';
 
 function formatProfilePhone(value: string): string {
-  const digits = value.replace(/\\D/g, '').slice(0, 11);
+  const digits = value.replace(/\D/g, '').slice(0, 11);
   if (digits.length <= 2) return digits ? '(' + digits : '';
   if (digits.length <= 6) return '(' + digits.slice(0, 2) + ') ' + digits.slice(2);
   if (digits.length <= 10) return '(' + digits.slice(0, 2) + ') ' + digits.slice(2, 6) + '-' + digits.slice(6);
@@ -1893,7 +1893,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   const configuredPhone = stores.find((store) => store.id === 'saboro-express')?.whatsappNumber || SABORO_SUPPORT_WHATSAPP;
-                  const phone = configuredPhone.replace(/\\D/g, '');
+                  const phone = configuredPhone.replace(/\D/g, '');
                   if (!phone) {
                     showToast('WhatsApp do Saborô ainda não configurado.');
                     return;
