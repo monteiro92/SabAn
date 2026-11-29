@@ -2,7 +2,8 @@ import React from 'react';
 import type { CategoryKey } from '../types/saboro';
 
 type Categoria = {
-  id: CategoryKey;
+  id: string;
+  categoria: CategoryKey;
   nome: string;
   iconeUrl: string;
   bgCard: string;
@@ -10,31 +11,36 @@ type Categoria = {
 
 const CATEGORIAS_ATUAIS: Categoria[] = [
   {
-    id: 'Lanches',
+    id: 'lanches',
+    categoria: 'Lanches',
     nome: 'Lanches',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/3075/3075977.png',
     bgCard: 'bg-[#F4EFEA]',
   },
   {
-    id: 'Pizzas',
+    id: 'pizzas',
+    categoria: 'Pizzas',
     nome: 'Pizzas',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/3595/3595458.png',
     bgCard: 'bg-[#F5EFE6]',
   },
   {
-    id: 'Restaurantes',
+    id: 'restaurantes',
+    categoria: 'Restaurantes',
     nome: 'Restaurantes',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/3480/3480618.png',
     bgCard: 'bg-[#ECEFED]',
   },
   {
-    id: 'Bebidas',
+    id: 'bebidas',
+    categoria: 'Bebidas',
     nome: 'Bebidas',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/2405/2405479.png',
     bgCard: 'bg-[#F3ECEC]',
   },
   {
-    id: 'Todos',
+    id: 'todos',
+    categoria: 'Todos',
     nome: 'Todos',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/3258/3258522.png',
     bgCard: 'bg-[#F9EBEB]',
@@ -51,23 +57,23 @@ export function CategoriasCarousel({
   onSelecionarCategoria,
 }: CategoriasCarouselProps) {
   return (
-    <section className="py-2" aria-label="Categorias de restaurantes">
-      <div className="flex items-start gap-3 overflow-x-auto px-1 pb-2 scrollbar-none">
+    <section className="py-1.5" aria-label="Categorias de restaurantes">
+      <div className="flex items-center justify-between gap-2 overflow-x-auto px-1 pb-1.5 scrollbar-none">
         {CATEGORIAS_ATUAIS.map((cat) => {
-          const selecionada = categoriaAtiva === cat.id;
+          const selecionada = categoriaAtiva === cat.categoria;
 
           return (
             <button
               key={cat.id}
               type="button"
-              onClick={() => onSelecionarCategoria(cat.id)}
+              onClick={() => onSelecionarCategoria(cat.categoria)}
               aria-pressed={selecionada}
-              className="flex min-w-[68px] shrink-0 flex-col items-center group active:scale-95 transition"
+              className="flex flex-col items-center shrink-0 group min-w-[58px] active:scale-95 transition"
             >
               <div
-                className={`flex h-16 w-16 items-center justify-center rounded-full p-2.5 transition ${cat.bgCard} ${
+                className={`w-[50px] h-[50px] rounded-full flex items-center justify-center p-2 transition ${cat.bgCard} ${
                   selecionada
-                    ? 'ring-[2.5px] ring-[#DC2626] shadow-sm'
+                    ? 'ring-2 ring-[#DC2626] shadow-2xs'
                     : 'hover:brightness-95'
                 }`}
               >
@@ -76,12 +82,12 @@ export function CategoriasCarousel({
                   alt=""
                   aria-hidden="true"
                   loading="lazy"
-                  className="h-10 w-10 object-contain drop-shadow-sm transition duration-200 group-hover:scale-110"
+                  className="w-6 h-6 object-contain drop-shadow-2xs group-hover:scale-105 transition duration-200"
                 />
               </div>
 
               <span
-                className={`mt-1.5 text-center text-[12px] leading-tight ${
+                className={`mt-1 text-[11px] leading-tight text-center ${
                   selecionada
                     ? 'font-extrabold text-[#DC2626]'
                     : 'font-semibold text-gray-800'
