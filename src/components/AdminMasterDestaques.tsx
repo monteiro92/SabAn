@@ -154,12 +154,6 @@ export function AdminMasterDestaques({ user, lojas, onToast }: Props) {
         updatedAt: serverTimestamp(),
       }, { merge: true });
 
-      if (lojaSelecionada) {
-        await updateDoc(doc(db, 'stores', lojaSelecionada.id), {
-          emDestaque: true,
-          destaqueAte: expiraEm,
-        });
-      }
       setNomeManual('');
       onToast('Banner publicado na vitrine Restaurantes em destaque!');
     } catch (error) {
