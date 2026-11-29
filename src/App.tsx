@@ -1306,7 +1306,7 @@ export default function App() {
                     <p className="text-xs font-bold text-gray-700 mt-1.5 tabular-nums">
                       <span className="text-amber-500">★</span> {rest.rating.toFixed(1)} ·{' '}
                       {rest.eta} ·{' '}
-                      <span className={hasChosenNeighborhood && Math.round(getEffectiveDeliveryFee(rest, currentNeighborhood) * 100) === 0 ? 'text-[var(--saboro-green)]' : ''}>
+                      <span className={hasChosenNeighborhood && Math.round(getEffectiveDeliveryFee(rest, currentNeighborhood) * 100) === 0 ? 'text-[var(--saboro-red)]' : ''}>
                         {hasChosenNeighborhood
                           ? (Math.round(getEffectiveDeliveryFee(rest, currentNeighborhood) * 100) === 0 ? 'Grátis' : formatBRL(getEffectiveDeliveryFee(rest, currentNeighborhood)))
                           : 'Selecione bairro'}
