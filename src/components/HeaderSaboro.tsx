@@ -47,7 +47,7 @@ export function HeaderSaboro({
   };
 
   return (
-    <header className="relative z-30 space-y-3.5 rounded-b-3xl bg-[#181512] px-4 pb-5 pt-4 text-white shadow-md transition-all duration-300">
+    <header className="relative z-30 space-y-3.5 rounded-b-3xl bg-[var(--saboro-red)] px-4 pb-8 pt-4 text-white shadow-md transition-all duration-300">
       <div className="flex items-center justify-between gap-3">
         <div className="relative min-w-0">
           <span className="block text-xs font-medium text-gray-400">
