@@ -52,7 +52,7 @@ export function BotaoFomeAgora({
         type="button"
         onClick={handleCliquePrincipal}
         aria-pressed={ativo}
-        aria-label={ativo ? 'Desativar filtro de lojas até 20 minutos' : 'Mostrar lojas com entrega em até 20 minutos'}
+        aria-label={ativo ? 'Desativar filtro de lojas até 25 minutos' : 'Mostrar lojas com entrega em até 25 minutos'}
         className={`w-[74px] h-[74px] rounded-full border-[3px] border-white shadow-xl flex flex-col items-center justify-center text-center leading-none transition-all duration-200 active:scale-90 ${
           ativo
             ? 'bg-[#15803D] ring-4 ring-emerald-500/30'
@@ -78,7 +78,7 @@ export function BotaoFomeAgora({
               AGORA
             </span>
             <span className="mt-1 bg-amber-300 text-gray-950 font-black text-[8.5px] px-1.5 py-0.5 rounded-full">
-              ⚡ ATÉ 20 MIN
+              ⚡ ATÉ 25 MIN
             </span>
           </>
         )}
