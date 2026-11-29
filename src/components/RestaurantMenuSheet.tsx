@@ -3,6 +3,7 @@ import { formatBRL } from '../data/saboroData';
 import { CartState, MenuItem, Restaurant } from '../types/saboro';
 import { AcaiBowlVector, BurgerVector, PizzaVector, SteakPlateVector } from './FoodIllustrations';
 import { IconeBurgerAnimado } from './IconeBurgerAnimado';
+import { IconePizzaAnimada } from './IconePizzaAnimada';
 
 interface RestaurantMenuSheetProps {
   restaurant: Restaurant | null;
@@ -95,7 +96,7 @@ export const RestaurantMenuSheet: React.FC<RestaurantMenuSheetProps> = ({
               <span>{restaurant.eta}</span>
             </div>
           </div>
-          {restaurant.id === 'brasa' ? <IconeBurgerAnimado /> : renderGraphic()}
+          {restaurant.name?.toLowerCase().includes('pizza') ? <IconePizzaAnimada /> : <IconeBurgerAnimado />}
         </div>
 
         {/* Aviso de troca de restaurante na sacola */}
