@@ -85,7 +85,7 @@ export function VitrineEntregaGratis({
               <div className="flex items-center gap-1 text-[11px] font-medium text-gray-500">
                 <span>{item.tempo}</span>
                 <span>•</span>
-                <span className="font-bold text-[var(--saboro-green)]">
+                <span className="font-bold text-[var(--saboro-muted)]">
                   {item.entregaGratis ? 'Grátis' : 'Entrega'}
                 </span>
               </div>
