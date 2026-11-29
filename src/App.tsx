@@ -971,11 +971,11 @@ export default function App() {
           onBackToApp={() => handleClearTracking(true)}
         />
       ) : (
-        <div className="min-h-dvh bg-[#F8F9FA] text-gray-950 flex flex-col">
+        <div className="min-h-dvh bg-[var(--saboro-bg)] text-[var(--saboro-text)] flex flex-col">
 
       {/* Cabeçalho principal Saborô */}
       {activeTab === 'inicio' && (
-        <div className="sticky top-0 z-30 w-full max-w-[480px] md:max-w-3xl lg:max-w-5xl mx-auto">
+        <div className="sticky top-0 z-30 w-full max-w-[480px] md:max-w-3xl lg:max-w-5xl mx-auto pt-[env(safe-area-inset-top)]">
           <HeaderSaboro
             nomeUsuario={authUser?.displayName?.trim().split(/\\s+/)[0] || 'Olá'}
             cidadeAtual={currentNeighborhood.cityState}
@@ -1674,6 +1674,7 @@ export default function App() {
         <BotaoFomeAgora
           ativo={fomeAgoraAtivo}
           onAlternarFiltro={setFomeAgoraAtivo}
+          temSacolaAtiva={cartQty > 0}
           onRolarParaLojas={() => {
             window.requestAnimationFrame(() => {
               lojasSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
