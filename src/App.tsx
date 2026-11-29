@@ -1210,7 +1210,7 @@ export default function App() {
                     Limpar
                   </button>
                 </div>
-              }
+              )}
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-[19px] font-extrabold text-gray-950 tracking-tight">
                   Restaurantes em destaque
