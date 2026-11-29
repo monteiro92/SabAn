@@ -11,6 +11,14 @@ type Categoria = {
 
 const CATEGORIAS_ATUAIS: Categoria[] = [
   {
+    id: 'todos',
+    categoria: 'Todos',
+    nome: 'Todos',
+    iconeUrl: 'https://cdn-icons-png.flaticon.com/512/869/869636.png',
+    bgCard: 'bg-[#EFECE6]',
+  },
+
+  {
     id: 'lanches',
     categoria: 'Lanches',
     nome: 'Lanches',
@@ -37,13 +45,6 @@ const CATEGORIAS_ATUAIS: Categoria[] = [
     nome: 'Bebidas',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/2405/2405479.png',
     bgCard: 'bg-[#F3ECEC]',
-  },
-  {
-    id: 'todos',
-    categoria: 'Todos',
-    nome: 'Todos',
-    iconeUrl: 'https://cdn-icons-png.flaticon.com/512/869/869636.png',
-    bgCard: 'bg-[#F9EBEB]',
   },
 ];
 
@@ -73,7 +74,7 @@ export function CategoriasCarousel({
               <div
                 className={`w-[50px] h-[50px] rounded-full flex items-center justify-center p-2.5 transition ${cat.bgCard} ${
                   selecionada
-                    ? 'ring-2 ring-[#DC2626] ring-offset-1 ring-offset-white'
+                    ? 'ring-1 ring-[var(--saboro-red)] ring-offset-1 ring-offset-[var(--saboro-bg)]'
                     : 'hover:brightness-95'
                 }`}
               >
@@ -89,7 +90,7 @@ export function CategoriasCarousel({
               <span
                 className={`mt-1.5 text-[11px] leading-tight text-center ${
                   selecionada
-                    ? 'font-extrabold text-[#DC2626]'
+                    ? 'font-extrabold text-[var(--saboro-red)]'
                     : 'font-semibold text-gray-800'
                 }`}
               >
