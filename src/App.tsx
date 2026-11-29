@@ -619,7 +619,7 @@ export default function App() {
     const q = tabSearch.trim().toLowerCase();
     return stores.filter((r) => {
       if (!q) return true;
-      if (q === 'grátis' || q === 'gratis') return r.deliveryFee === 0;
+      if (q === 'grátis' || q === 'gratis') return hasChosenNeighborhood && Math.round(getEffectiveDeliveryFee(r, currentNeighborhood) * 100) === 0;
       const inStore =
         r.name.toLowerCase().includes(q) ||
         r.subtitle.toLowerCase().includes(q) ||
@@ -630,7 +630,7 @@ export default function App() {
       );
       return inStore || inMenu;
     });
-  }, [stores, tabSearch]);
+  }, [stores, tabSearch, currentNeighborhood, hasChosenNeighborhood]);
 
   const handleAddItemToCart = (restaurant: Restaurant, item: MenuItem, replaceCart = false) => {
     setCart((prev) => {
@@ -1306,8 +1306,10 @@ export default function App() {
                     <p className="text-xs font-bold text-gray-700 mt-1.5 tabular-nums">
                       <span className="text-amber-500">★</span> {rest.rating.toFixed(1)} ·{' '}
                       {rest.eta} ·{' '}
-                      <span className={rest.deliveryFee === 0 ? 'text-emerald-600' : ''}>
-                        {rest.deliveryFee === 0 ? 'Grátis' : formatBRL(rest.deliveryFee)}
+                      <span className={hasChosenNeighborhood && Math.round(getEffectiveDeliveryFee(rest, currentNeighborhood) * 100) === 0 ? 'text-[var(--saboro-green)]' : ''}>
+                        {hasChosenNeighborhood
+                          ? (Math.round(getEffectiveDeliveryFee(rest, currentNeighborhood) * 100) === 0 ? 'Grátis' : formatBRL(getEffectiveDeliveryFee(rest, currentNeighborhood)))
+                          : 'Selecione bairro'}
                       </span>
                     </p>
                   </div>
