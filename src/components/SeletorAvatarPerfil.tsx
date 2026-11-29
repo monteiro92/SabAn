@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Check } from 'lucide-react';
 import { auth, db } from '../firebase';
 
@@ -60,6 +60,23 @@ export function SeletorAvatarPerfil({
   useEffect(() => {
     setSelecionado(avatarAtual);
   }, [avatarAtual]);
+
+  useEffect(() => {
+    if (!userId) return;
+    let ativo = true;
+    getDoc(doc(db, 'users', userId))
+      .then((snapshot) => {
+        const salvo = snapshot.exists() ? snapshot.data().avatarId : null;
+        if (ativo && typeof salvo === 'string' && AVATARES_SABORO.some((item) => item.id === salvo)) {
+          setSelecionado(salvo);
+          onSalvar?.(salvo as AvatarSaboroId);
+        }
+      })
+      .catch((error) => {
+        console.error('Erro ao carregar avatar:', error);
+      });
+    return () => { ativo = false; };
+  }, [userId]);
 
   const handleEscolher = async (avatarId: AvatarSaboroId) => {
     if (salvando || selecionado === avatarId) return;
