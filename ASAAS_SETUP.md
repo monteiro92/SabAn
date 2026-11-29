@@ -17,6 +17,10 @@ Configure no gerenciador de segredos da hospedagem, nunca no código do navegado
 - `ASAAS_WEBHOOK_TOKEN`: token aleatório longo, igual ao token configurado no webhook do Asaas.
 - `FIREBASE_SERVICE_ACCOUNT_JSON`: JSON da conta de serviço Firebase Admin em uma única variável secreta. Se a hospedagem já fornece Application Default Credentials, pode ser omitida.
 
+## Modo demonstração
+
+O botão de simulação aparece apenas para sessões anônimas criadas pelo botão Modo Demo. Para testar a liberação de destaque/créditos sem cobrança, configure `ASAAS_ENABLE_TEST_SIMULATION=true` somente em ambiente de homologação. Em produção, mantenha `false` (ou remova a variável). O endpoint de simulação recusa contas autenticadas comuns e não chama o Asaas; a rota de cobrança PIX real também bloqueia sessões anônimas.
+
 ## Webhook Asaas
 
 Cadastre no painel Asaas a URL pública:
