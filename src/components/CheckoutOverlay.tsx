@@ -215,6 +215,11 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
   if (!isOpen && !confirmedOrder) return null;
   if (!restaurant) return null;
 
+  const handleOpenCoupons = () => {
+    onClose();
+    onOpenCouponsTab();
+  };
+
   const handleConfirmOrder = () => {
     const nextErrors = {
       name: customerName.trim().length < 2,
@@ -265,7 +270,7 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
 
   if (confirmedOrder) {
     return (
-      <div className="fixed inset-0 z-[70] mx-auto flex w-full max-w-[600px] flex-col items-center overflow-y-auto border border-[var(--saboro-border)] bg-[var(--saboro-bg)] px-5 pb-8 pt-[calc(2rem+env(safe-area-inset-top,0px))] text-[var(--saboro-text)] shadow-2xl md:my-4 md:rounded-3xl">
+      <div className="fixed inset-0 z-[60] mx-auto flex w-full max-w-[600px] flex-col items-center overflow-y-auto border border-[var(--saboro-border)] bg-[var(--saboro-bg)] px-5 pb-8 pt-[calc(2rem+env(safe-area-inset-top,0px))] text-[var(--saboro-text)] shadow-2xl md:my-4 md:rounded-3xl">
         <div className="mt-8 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500 text-4xl font-black text-white">✓</div>
         <span className="mt-4 rounded-xl bg-emerald-500/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
           Pedido #{confirmedOrder.id} registrado
@@ -333,7 +338,7 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
   const labelClass = 'mb-1.5 block text-[11px] font-extrabold text-[var(--saboro-muted)]';
 
   return (
-    <div className="fixed inset-0 z-[60] mx-auto flex w-full max-w-[600px] flex-col overflow-hidden border border-[var(--saboro-border)] bg-[var(--saboro-bg)] text-[var(--saboro-text)] shadow-2xl md:my-4 md:rounded-3xl">
+    <div className="fixed inset-0 z-50 mx-auto flex w-full max-w-[600px] flex-col overflow-hidden border border-[var(--saboro-border)] bg-[var(--saboro-bg)] text-[var(--saboro-text)] shadow-2xl md:my-4 md:rounded-3xl">
       <header className="z-10 flex shrink-0 items-center gap-3 border-b border-[var(--saboro-border)] bg-[var(--saboro-surface)] px-4 pb-3 pt-[calc(10px+env(safe-area-inset-top,0px))]">
         <button
           type="button"
@@ -349,7 +354,7 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
         </div>
         <button
           type="button"
-          onClick={onOpenCouponsTab}
+          onClick={handleOpenCoupons}
           className="rounded-xl bg-[var(--saboro-red)]/10 px-3 py-2 text-xs font-extrabold text-[var(--saboro-red)]"
         >
           Cupom
