@@ -53,17 +53,13 @@ export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) 
             return (
               <div
                 key={loja.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => onAbrirLoja?.(loja)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    onAbrirLoja?.(loja);
-                  }
-                }}
-                className={'py-3.5 px-1 flex items-start gap-3.5 cursor-pointer active:bg-gray-50 transition ' + (!loja.aberta ? 'opacity-70' : '')}
+                className={'py-3.5 px-1 flex items-start gap-3.5 transition ' + (!loja.aberta ? 'opacity-70' : '')}
               >
+                <button
+                  type="button"
+                  onClick={() => onAbrirLoja?.(loja)}
+                  className="flex min-w-0 flex-1 items-start gap-3.5 text-left active:bg-gray-50"
+                >
                 <div
                   className="relative w-[62px] h-[62px] rounded-full overflow-hidden border border-gray-200 shrink-0 shadow-sm flex items-center justify-center"
                   style={{ background: loja.corFundo }}
@@ -117,6 +113,7 @@ export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) 
                     </div>
                   )}
                 </div>
+                </button>
 
                 <button
                   type="button"
