@@ -316,6 +316,19 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [couponBtnBouncing, setCouponBtnBouncing] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
+
+  const [customerAvatarId, setCustomerAvatarId] = useState('chef-laranja');
+  const [profileData, setProfileData] = useState<{ name: string; phone: string }>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CHECKOUT_PROFILE_STORAGE_KEY) || '{}');
+      return { name: typeof saved.name === 'string' ? saved.name : '', phone: typeof saved.phone === 'string' ? saved.phone : '' };
+    } catch {
+      return { name: '', phone: '' };
+    }
+  });
+  const [profileSaved, setProfileSaved] = useState(false);
+  const profileSavedTimerRef = useRef<number | null>(null);
+  const [showTermsModal, setShowTermsModal] = useState(false);
   
   useEffect(() => {
     if (activeTab !== 'perfil') return;
@@ -338,18 +351,6 @@ export default function App() {
     if (profileSavedTimerRef.current) window.clearTimeout(profileSavedTimerRef.current);
   }, []);
 
-  const [customerAvatarId, setCustomerAvatarId] = useState('chef-laranja');
-  const [profileData, setProfileData] = useState<{ name: string; phone: string }>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(CHECKOUT_PROFILE_STORAGE_KEY) || '{}');
-      return { name: typeof saved.name === 'string' ? saved.name : '', phone: typeof saved.phone === 'string' ? saved.phone : '' };
-    } catch {
-      return { name: '', phone: '' };
-    }
-  });
-  const [profileSaved, setProfileSaved] = useState(false);
-  const profileSavedTimerRef = useRef<number | null>(null);
-  const [showTermsModal, setShowTermsModal] = useState(false);
   const [isPartnerAuthOpen, setIsPartnerAuthOpen] = useState<boolean>(() => isPartnerRoute());
   const [isPartnerStoreOwner, setIsPartnerStoreOwner] = useState(false);
   const [isRestrictedGateOpen, setIsRestrictedGateOpen] = useState(false);
@@ -1833,7 +1834,7 @@ export default function App() {
                   <MapPin className="h-5 w-5 shrink-0 text-[var(--saboro-red)]" strokeWidth={1.8} aria-hidden="true" />
                   <span className="min-w-0">
                     <span className="block text-sm font-bold text-[var(--saboro-text)]">Endereços de entrega</span>
-                    <span className="mt-0.5 block text-xs text-[var(--saboro-muted)]">{currentNeighborhood.label}</span>
+                    <span className="mt-0.5 block text-xs text-[var(--saboro-muted)]">Gerencie seus locais de entrega.</span>
                   </span>
                 </span>
                 <ChevronRight className="h-5 w-5 shrink-0 text-[var(--saboro-muted)]" aria-hidden="true" />
