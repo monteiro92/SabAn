@@ -55,7 +55,8 @@ import {
 type ThemeMode = 'light' | 'dark' | 'system';
 
 const CHECKOUT_PROFILE_STORAGE_KEY = 'saboro_dados_checkout_v1';
-const SABORO_SUPPORT_WHATSAPP = ''; // Configure aqui se o número oficial não estiver na lista de lojas.\nconst APP_VERSION = '1.0.0';
+const SABORO_SUPPORT_WHATSAPP = ''; // Configure aqui se o número oficial não estiver na lista de lojas.
+const APP_VERSION = '1.0.0';
 
 function formatProfilePhone(value: string): string {
   const digits = value.replace(/\\D/g, '').slice(0, 11);
