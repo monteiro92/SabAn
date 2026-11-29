@@ -50,8 +50,8 @@ export function HeaderSaboro({
     <header className="relative z-30 space-y-3.5 rounded-b-3xl bg-[var(--saboro-red)] px-4 pb-8 pt-4 text-white shadow-md transition-all duration-300">
       <div className="flex items-center justify-between gap-3">
         <div className="relative min-w-0">
-          <span className="block text-xs font-medium text-gray-400">
-            {obterSaudacao()}, {nomeUsuario}
+          <span className="block text-base font-bold text-white">
+            {obterSaudacao()}{nomeUsuario && nomeUsuario !== 'Olá' ? `, ${nomeUsuario}` : ''}
           </span>
 
           <button
