@@ -1,0 +1,240 @@
+import React, { useState } from 'react';
+import { formatBRL } from '../data/saboroData';
+import { CartState, MenuItem, Restaurant } from '../types/saboro';
+import { AcaiBowlVector, BurgerVector, PizzaVector, SteakPlateVector } from './FoodIllustrations';
+
+interface RestaurantMenuSheetProps {
+  restaurant: Restaurant | null;
+  cart: CartState;
+  onClose: () => void;
+  onAddItem: (restaurant: Restaurant, item: MenuItem, replaceCart?: boolean) => void;
+  onUpdateQty: (itemId: string, delta: number) => void;
+  onOpenCheckout: () => void;
+}
+
+export const RestaurantMenuSheet: React.FC<RestaurantMenuSheetProps> = ({
+  restaurant,
+  cart,
+  onClose,
+  onAddItem,
+  onUpdateQty,
+  onOpenCheckout,
+}) => {
+  const [pendingReplaceItem, setPendingReplaceItem] = useState<MenuItem | null>(null);
+
+  if (!restaurant) return null;
+
+  const isDifferentRestaurant =
+    cart.restaurantId !== null && cart.restaurantId !== restaurant.id && cart.items.length > 0;
+
+  const totalQty = cart.items.reduce((acc, i) => acc + i.qty, 0);
+  const totalValue = cart.items.reduce((acc, i) => acc + i.price * i.qty, 0);
+
+  const getItemQty = (itemId: string) => {
+    if (cart.restaurantId !== restaurant.id) return 0;
+    return cart.items.find((i) => i.id === itemId)?.qty || 0;
+  };
+
+  const handleAddClick = (item: MenuItem) => {
+    if (isDifferentRestaurant) {
+      setPendingReplaceItem(item);
+      return;
+    }
+    onAddItem(restaurant, item, false);
+  };
+
+  const renderGraphic = () => {
+    switch (restaurant.id) {
+      case 'brasa':
+        return <BurgerVector className="w-16 h-12 shrink-0" />;
+      case 'top-sabor':
+        return <PizzaVector className="w-16 h-12 shrink-0" />;
+      case 'saboro-express':
+        return <SteakPlateVector className="w-16 h-12 shrink-0" />;
+      case 'acai-vale':
+        return <AcaiBowlVector className="w-16 h-12 shrink-0" />;
+      default:
+        if (restaurant.category === 'Pizzas') return <PizzaVector className="w-16 h-12 shrink-0" />;
+        if (restaurant.category === 'Bebidas') return <AcaiBowlVector className="w-16 h-12 shrink-0" />;
+        if (restaurant.category === 'Restaurantes') return <SteakPlateVector className="w-16 h-12 shrink-0" />;
+        return <BurgerVector className="w-16 h-12 shrink-0" />;
+    }
+  };
+
+  return (
+    <div
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Cardápio de ${restaurant.name}`}
+      className="fixed inset-0 z-50 bg-black/60 flex items-end md:items-center justify-center"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="sheet-slide-up w-full max-w-[480px] md:max-w-[540px] bg-white rounded-t-3xl md:rounded-3xl p-5 shadow-2xl max-h-[86dvh] flex flex-col overflow-hidden"
+      >
+        <div className="w-10 h-1.5 bg-gray-300 rounded-full mx-auto mb-3 shrink-0 md:hidden" />
+
+        {/* Cabeçalho do Restaurante */}
+        <div className="flex items-start justify-between gap-3 pb-4 border-b border-gray-100 shrink-0">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-[22px] font-extrabold text-gray-950 leading-tight truncate">
+                {restaurant.name}
+              </h2>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 mt-1 tabular-nums">
+              <span className="text-amber-500">★</span>
+              <span className="font-bold text-gray-900">{restaurant.rating.toFixed(1)}</span>
+              <span aria-hidden="true">•</span>
+              <span>
+                Entrega {restaurant.deliveryFee === 0 ? 'Grátis' : formatBRL(restaurant.deliveryFee)}
+              </span>
+              <span aria-hidden="true">•</span>
+              <span>{restaurant.eta}</span>
+            </div>
+          </div>
+          {renderGraphic()}
+        </div>
+
+        {/* Aviso de troca de restaurante na sacola */}
+        {pendingReplaceItem && (
+          <div className="mt-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 shrink-0">
+            <p className="text-xs font-extrabold text-gray-900">
+              Você já tem itens de outro restaurante na sacola.
+            </p>
+            <p className="text-[11px] text-gray-600 mt-0.5">
+              Deseja limpar a sacola atual e adicionar <strong>{pendingReplaceItem.name}</strong>?
+            </p>
+            <div className="flex items-center gap-2 mt-2.5">
+              <button
+                type="button"
+                onClick={() => setPendingReplaceItem(null)}
+                className="flex-1 py-2 rounded-xl bg-white border border-gray-200 text-xs font-bold text-gray-700"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onAddItem(restaurant, pendingReplaceItem, true);
+                  setPendingReplaceItem(null);
+                }}
+                className="flex-1 py-2 rounded-xl bg-[#D92027] text-white text-xs font-extrabold"
+              >
+                Limpar e adicionar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Aviso de loja fechada */}
+        {!restaurant.isOpen && (
+          <div className="mt-3 p-3 rounded-2xl bg-red-50 border border-red-200 text-xs font-extrabold text-[#D92027] shrink-0">
+            Loja fechada no momento. Aguarde a reabertura para fazer novos pedidos.
+          </div>
+        )}
+
+        {/* Lista de Pratos */}
+        <div className="flex-1 overflow-y-auto no-scrollbar py-3 space-y-3">
+          {restaurant.menu.length === 0 ? (
+            <div className="py-8 text-center text-xs font-bold text-gray-500">
+              Esta loja ainda está montando o cardápio.
+            </div>
+          ) : (
+            restaurant.menu.map((item) => {
+              const qty = getItemQty(item.id);
+              const isAvailable = item.available !== false;
+              const canOrder = restaurant.isOpen && isAvailable;
+              return (
+                <div
+                  key={item.id}
+                  className={`p-4 rounded-2xl bg-[#F8F9FA] border border-gray-100 flex items-center justify-between gap-3 ${
+                    !isAvailable ? 'opacity-65' : ''
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-sm font-extrabold text-gray-950 leading-snug">
+                        {item.name}
+                      </h3>
+                      {!isAvailable && (
+                        <span className="px-2 py-0.5 rounded-full bg-gray-200 text-gray-700 text-[10px] font-extrabold">
+                          Esgotado
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1 leading-relaxed line-clamp-2">
+                      {item.description}
+                    </p>
+                    <p className="text-[15px] font-extrabold text-gray-950 mt-2.5 tabular-nums">
+                      {formatBRL(item.price)}
+                    </p>
+                  </div>
+
+                  {!canOrder ? (
+                    <span className="shrink-0 px-3.5 py-2 rounded-xl bg-gray-200 text-gray-600 text-xs font-extrabold whitespace-nowrap">
+                      {!restaurant.isOpen ? 'Fechada' : 'Esgotado'}
+                    </span>
+                  ) : qty === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => handleAddClick(item)}
+                      className="shrink-0 min-h-[40px] px-4 py-2 rounded-xl bg-[#D92027] hover:bg-[#B91C1C] active:scale-95 transition text-white text-xs font-extrabold whitespace-nowrap shadow-sm"
+                    >
+                      + Adicionar
+                    </button>
+                  ) : (
+                    <div className="shrink-0 flex items-center gap-2 bg-white border border-gray-200 rounded-xl p-1 shadow-xs">
+                      <button
+                        type="button"
+                        onClick={() => onUpdateQty(item.id, -1)}
+                        aria-label={`Diminuir quantidade de ${item.name}`}
+                        className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-900 font-extrabold text-sm flex items-center justify-center active:scale-90 transition"
+                      >
+                        -
+                      </button>
+                      <span className="w-5 text-center text-xs font-extrabold text-gray-950 tabular-nums">
+                        {qty}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onUpdateQty(item.id, 1)}
+                        aria-label={`Aumentar quantidade de ${item.name}`}
+                        className="w-8 h-8 rounded-lg bg-[#D92027] text-white font-extrabold text-sm flex items-center justify-center active:scale-90 transition"
+                      >
+                        +
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Rodapé rápido da Sacola */}
+        {totalQty > 0 && (
+          <div className="pt-3 border-t border-gray-100 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenCheckout();
+              }}
+              className="w-full py-3.5 px-4 rounded-2xl bg-[#111827] hover:bg-gray-900 text-white font-extrabold text-sm flex items-center justify-between active:scale-[0.98] transition shadow-lg"
+            >
+              <span className="flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-[#D92027] text-xs font-extrabold flex items-center justify-center tabular-nums">
+                  {totalQty}
+                </span>
+                <span>Finalizar Compra</span>
+              </span>
+              <span className="text-emerald-400 tabular-nums">{formatBRL(totalValue)}</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
