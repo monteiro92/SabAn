@@ -55,7 +55,7 @@ import {
 type ThemeMode = 'light' | 'dark' | 'system';
 
 const CHECKOUT_PROFILE_STORAGE_KEY = 'saboro_dados_checkout_v1';
-const SABORO_SUPPORT_WHATSAPP = '';
+const SABORO_SUPPORT_WHATSAPP = ''; // Configure aqui se o número oficial não estiver na lista de lojas.\nconst APP_VERSION = '1.0.0';
 
 function formatProfilePhone(value: string): string {
   const digits = value.replace(/\\D/g, '').slice(0, 11);
@@ -315,6 +315,28 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [couponBtnBouncing, setCouponBtnBouncing] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
+  
+  useEffect(() => {
+    if (activeTab !== 'perfil') return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(CHECKOUT_PROFILE_STORAGE_KEY) || '{}');
+      const name = typeof saved.name === 'string' && saved.name
+        ? saved.name
+        : authUser?.displayName || authUser?.email?.split('@')[0] || '';
+      const phone = typeof saved.phone === 'string' ? saved.phone : '';
+      setProfileData({ name, phone });
+      if (name && !saved.name) {
+        localStorage.setItem(CHECKOUT_PROFILE_STORAGE_KEY, JSON.stringify({ ...saved, name }));
+      }
+    } catch {
+      // Dados locais inválidos não devem bloquear o Perfil.
+    }
+  }, [activeTab, authUser]);
+
+  useEffect(() => () => {
+    if (profileSavedTimerRef.current) window.clearTimeout(profileSavedTimerRef.current);
+  }, []);
+
   const [customerAvatarId, setCustomerAvatarId] = useState('chef-laranja');
   const [profileData, setProfileData] = useState<{ name: string; phone: string }>(() => {
     try {
@@ -1921,7 +1943,7 @@ export default function App() {
               aria-label="Versão do aplicativo"
               className="mt-5 flex min-h-[44px] w-full items-center justify-center text-xs font-semibold text-[var(--saboro-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)]"
             >
-              Saborô · versão 1.0.0
+              Saborô · versão {APP_VERSION}
             </button>
 
             {showTermsModal && (
