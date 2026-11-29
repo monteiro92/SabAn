@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { formatBRL } from '../data/saboroData';
-import { isVerifiedAdminUser } from '../firebase';
+import { isVerifiedAdminUser, storage } from '../firebase';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import {
   AdminOrderLifecycleStatus,
   CategoryKey,
@@ -107,6 +108,8 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
   // Form States (Single Store Menu & Coupon)
   const [bmName, setBmName] = useState('');
   const [bmPrice, setBmPrice] = useState('');
+  const [fotoUrl, setFotoUrl] = useState('');
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [bcCode, setBcCode] = useState('');
   const [bcDesc, setBcDesc] = useState('');
 
@@ -293,6 +296,37 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
     );
   };
 
+  const handleUploadFotoUnica = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !currentStore) return;
+
+    if (!file.type.startsWith('image/')) {
+      onToast('Selecione um arquivo de imagem válido.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      onToast('A imagem deve ter no máximo 5 MB.');
+      e.target.value = '';
+      return;
+    }
+
+    setEnviandoFoto(true);
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storageRef = ref(storage, `produtos/${currentStore.id}/${Date.now()}_${safeName}`);
+      await uploadBytes(storageRef, file, { contentType: file.type });
+      const url = await getDownloadURL(storageRef);
+      setFotoUrl(url);
+      onToast('Foto enviada. Ela será vinculada ao próximo produto cadastrado.');
+    } catch (error) {
+      console.error('Erro ao enviar foto do produto:', error);
+      onToast('Não foi possível enviar a foto. Verifique as permissões do Firebase Storage.');
+    } finally {
+      setEnviandoFoto(false);
+      e.target.value = '';
+    }
+  };
   const addStoreMenuItem = (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentStore || !bmName.trim() || !bmPrice) return;
@@ -304,6 +338,7 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
       name: bmName.trim(),
       description: `Preparado na hora em ${currentStore.name}`,
       price,
+      ...(fotoUrl ? { imageUrl: fotoUrl } : {}),
       available: true,
     };
 
@@ -314,6 +349,7 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
     );
     setBmName('');
     setBmPrice('');
+    setFotoUrl('');
     onToast('Produto adicionado e sincronizado com o App Cliente!');
   };
 
@@ -904,10 +940,30 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
                   placeholder="Preço R$"
                   required
                   className="px-4 py-2.5 rounded-xl border border-gray-200 text-sm tabular-nums focus:outline-none focus:border-[#D92027]"
-                />
+                />                <div className="sm:col-span-3 flex flex-wrap items-center gap-3">
+                  <label className="text-xs font-bold text-gray-700">
+                    Foto única do produto
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleUploadFotoUnica}
+                      disabled={enviandoFoto}
+                      className="block mt-1 max-w-full text-xs"
+                    />
+                  </label>
+                  {enviandoFoto && <span className="text-xs font-bold text-[#D92027]">Enviando foto...</span>}
+                  {fotoUrl && (
+                    <div className="flex items-center gap-2">
+                      <img src={fotoUrl} alt="Prévia da foto do produto" className="w-14 h-14 rounded-xl object-cover border border-gray-200" />
+                      <span className="text-xs font-bold text-emerald-700">Foto pronta</span>
+                      <button type="button" onClick={() => setFotoUrl('')} className="text-xs font-bold text-red-600">Remover</button>
+                    </div>
+                  )}
+                </div>
                 <button
                   type="submit"
-                  className="min-h-[42px] px-4 py-2.5 rounded-xl bg-[#D92027] text-white text-xs font-extrabold hover:bg-red-700 transition"
+                  disabled={enviandoFoto}
+                  className="min-h-[42px] px-4 py-2.5 rounded-xl bg-[#D92027] text-white text-xs font-extrabold hover:bg-red-700 transition disabled:opacity-50"
                 >
                   + Adicionar Produto
                 </button>
