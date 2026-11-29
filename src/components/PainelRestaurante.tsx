@@ -658,9 +658,7 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
           >
             🎟️ Meus Cupons ({storeCoupons.length})
           </button>
-        </div>
-
-        <button
+          <button
             type="button"
             onClick={() => setStoreSubTab('boost')}
             className={`min-h-[42px] px-4 py-2 rounded-xl text-xs whitespace-nowrap transition ${
