@@ -4,7 +4,8 @@ import type { User } from 'firebase/auth';
 import { AdminMasterPanel } from './components/AdminMasterPanel';
 import { CheckoutOverlay } from './components/CheckoutOverlay';
 import { CouponsPopupModal } from './components/CouponsPopupModal';
-import { CategoryIcon, RestaurantCardArtwork, SaboroLogo } from './components/FoodIllustrations';
+import { RestaurantCardArtwork, SaboroLogo } from './components/FoodIllustrations';
+import { CategoriasCarousel } from './components/CategoriasCarousel';
 import { PainelRestaurante } from './components/PainelRestaurante';
 import { PainelRestauranteProtegido } from './components/PainelRestauranteProtegido';
 import { OfflineIndicator, PWAInstallMenuRow } from './components/PWAInstallBanner';
@@ -13,7 +14,6 @@ import { BannerCarrossel3 } from './components/RestaurantesDestaqueCarousel';
 import { SplashScreen } from './components/SplashScreen';
 import { TrackOrderPage, TrackOrderViewData } from './components/TrackOrderPage';
 import {
-  CATEGORIES,
   COUPONS,
   formatBRL,
   INITIAL_NOTIFICATIONS,
@@ -1054,37 +1054,12 @@ export default function App() {
               </div>
             </div>
 
-            {/* 5 Categorias */}
+            {/* Carrossel horizontal de categorias */}
             <div className="px-4 mt-4">
-              <div className="flex items-start justify-between md:justify-center gap-1.5 md:gap-7">
-                {CATEGORIES.map((cat) => {
-                  const isActive = selectedCategory === cat.key;
-                  return (
-                    <button
-                      key={cat.key}
-                      type="button"
-                      onClick={() => setSelectedCategory(cat.key)}
-                      className="flex flex-col items-center gap-1.5 group focus:outline-none min-w-[58px]"
-                    >
-                      <div
-                        className={`w-[62px] h-[62px] rounded-full border-2 flex items-center justify-center transition-all duration-200 group-active:scale-90 shadow-xs ${
-                          isActive ? 'border-[#D92027]' : 'border-transparent'
-                        }`}
-                        style={{ backgroundColor: cat.circleBg }}
-                      >
-                        <CategoryIcon category={cat.key} />
-                      </div>
-                      <span
-                        className={`text-xs whitespace-nowrap ${
-                          isActive ? 'font-extrabold text-[#D92027]' : 'font-semibold text-gray-800'
-                        }`}
-                      >
-                        {cat.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <CategoriasCarousel
+                categoriaAtiva={selectedCategory}
+                onSelecionarCategoria={setSelectedCategory}
+              />
             </div>
 
             <div className="mt-5 px-4">
