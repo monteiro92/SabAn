@@ -22,7 +22,7 @@ type Props = {
 const BANNERS_FALLBACK: BannerDestaque[] = [
   {
     id: 'default-1',
-    lojaId: 'brasa-e-pao',
+    lojaId: 'brasa',
     lojaNome: 'Brasa & Pão',
     cidade: 'Balsas',
     descontoTexto: '60%',
@@ -31,7 +31,7 @@ const BANNERS_FALLBACK: BannerDestaque[] = [
   },
   {
     id: 'default-2',
-    lojaId: 'pizzaria-top-sabor',
+    lojaId: 'top-sabor',
     lojaNome: 'Pizzaria Top Sabor',
     cidade: 'Balsas',
     descontoTexto: '30%',
@@ -40,9 +40,9 @@ const BANNERS_FALLBACK: BannerDestaque[] = [
   },
   {
     id: 'default-3',
-    lojaId: 'saboro-destaque',
-    lojaNome: 'Saborô',
-    cidade: 'Riachão',
+    lojaId: 'saboro-express',
+    lojaNome: 'Saborô Express',
+    cidade: 'Balsas',
     descontoTexto: '50%',
     icone: '🔥',
     bannerUrl: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80',
