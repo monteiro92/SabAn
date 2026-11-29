@@ -8,6 +8,7 @@ import { PainelRestaurante } from './components/PainelRestaurante';
 import { PainelRestauranteProtegido } from './components/PainelRestauranteProtegido';
 import { OfflineIndicator, PWAInstallMenuRow } from './components/PWAInstallBanner';
 import { RestaurantMenuSheet } from './components/RestaurantMenuSheet';
+import { RestaurantesDestaqueCarousel } from './components/RestaurantesDestaqueCarousel';
 import { SplashScreen } from './components/SplashScreen';
 import { TrackOrderPage, TrackOrderViewData } from './components/TrackOrderPage';
 import {
@@ -1097,6 +1098,18 @@ export default function App() {
                   );
                 })}
               </div>
+            </div>
+
+            <div className="mt-5 px-4">
+              <RestaurantesDestaqueCarousel
+                onSelecionarLoja={(lojaId) => {
+                  if (stores.some((store) => store.id === lojaId)) {
+                    setOpenMenuRestaurantId(lojaId);
+                  } else {
+                    showToast('Este restaurante ainda não está disponível no cardápio.');
+                  }
+                }}
+              />
             </div>
 
             {/* Carrossel Promocional de 3 Banners */}
