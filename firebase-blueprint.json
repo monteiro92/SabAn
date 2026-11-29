@@ -89,6 +89,21 @@
         "role": { "type": "string", "enum": ["master", "owner"] }
       },
       "required": ["uid", "email", "role"]
+    },
+    "Store": {
+      "title": "Store",
+      "description": "Cadastro da loja parceira vinculada ao UID do proprietário.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nome": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "whatsapp": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "aberta": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "nome", "whatsapp", "email", "aberta", "createdAt"]
     }
   },
   "firestore": {
@@ -103,6 +118,10 @@
     "/admins/{userId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Lista de administradores autorizados (somente leitura pelo próprio UID)."
+    },
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/Store" },
+      "description": "Lojas parceiras cadastradas via AuthRestaurante vinculadas ao UID do dono."
     }
   }
 }

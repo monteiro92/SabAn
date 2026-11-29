@@ -4,6 +4,8 @@ import { AdminMasterPanel } from './components/AdminMasterPanel';
 import { CheckoutOverlay } from './components/CheckoutOverlay';
 import { CouponsPopupModal } from './components/CouponsPopupModal';
 import { CategoryIcon, RestaurantCardArtwork, SaboroLogo } from './components/FoodIllustrations';
+import { PainelRestaurante } from './components/PainelRestaurante';
+import { PainelRestauranteProtegido } from './components/PainelRestauranteProtegido';
 import { OfflineIndicator, PWAInstallMenuRow } from './components/PWAInstallBanner';
 import { RestaurantMenuSheet } from './components/RestaurantMenuSheet';
 import { SplashScreen } from './components/SplashScreen';
@@ -20,6 +22,9 @@ import {
 } from './data/saboroData';
 import {
   createFirestoreOrder,
+  getPartnerStoreByUid,
+  isVerifiedAdminUser,
+  PartnerStoreDoc,
   signInWithGoogle,
   signOutFirebase,
   subscribeAuthState,
@@ -218,6 +223,15 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [couponBtnBouncing, setCouponBtnBouncing] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
+  const [isPartnerAuthOpen, setIsPartnerAuthOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' &&
+    /^\/parceiros?$/i.test(window.location.pathname)
+  );
+  const [isPartnerStoreOwner, setIsPartnerStoreOwner] = useState(false);
+  const [adminEntryConfig, setAdminEntryConfig] = useState<{
+    role: 'master' | 'owner';
+    storeId: string | null;
+  }>({ role: 'master', storeId: null });
 
   const toastTimerRef = useRef<number | null>(null);
 
@@ -227,9 +241,86 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToastMsg(null), 2600);
   };
 
+  const upsertPartnerStoreIntoState = (storeData: PartnerStoreDoc) => {
+    const cleanDigits = storeData.whatsapp.replace(/\D/g, '');
+    const waDigits = cleanDigits.startsWith('55') ? cleanDigits : `55${cleanDigits}`;
+    const parts = storeData.nome.trim().split(/\s+/);
+    const displayPart1 = parts[0] || storeData.nome;
+    const displayPart2 = parts.slice(1).join(' ') || 'Parceiro';
+
+    setStores((prev) => {
+      const exists = prev.some((s) => s.id === storeData.ownerId);
+      if (exists) {
+        return prev.map((s) =>
+          s.id === storeData.ownerId
+            ? {
+                ...s,
+                name: storeData.nome,
+                displayPart1,
+                displayPart2,
+                whatsappNumber: waDigits,
+                isOpen: storeData.aberta,
+              }
+            : s
+        );
+      }
+      const created: Restaurant = {
+        id: storeData.ownerId,
+        name: storeData.nome,
+        displayPart1,
+        displayPart2,
+        subtitle: 'Parceiro Saborô',
+        city: 'Balsas - MA',
+        category: 'Restaurantes',
+        icon: '🍽️',
+        rating: 5.0,
+        deliveryFee: 0,
+        eta: '25-35 min',
+        promoBadge: 'Nova Loja',
+        cardGradient: 'linear-gradient(160deg, #16110D 0%, #2C1A12 100%)',
+        ownerName: storeData.email.split('@')[0] || 'Parceiro',
+        whatsappNumber: waDigits,
+        whatsappDisplay: storeData.whatsapp,
+        isOpen: storeData.aberta,
+        revenue: 0,
+        liveOrders: [],
+        menu: [
+          {
+            id: `item-${storeData.ownerId.slice(0, 6)}`,
+            name: `Especial ${displayPart1}`,
+            description: 'Prato destaque cadastrado pelo restaurante parceiro',
+            price: 29.9,
+            available: true,
+          },
+        ],
+      };
+      return [created, ...prev];
+    });
+  };
+
   useEffect(() => {
     const unsubscribe = subscribeAuthState((user) => {
       setAuthUser(user);
+      if (!user) {
+        setIsPartnerStoreOwner(false);
+        return;
+      }
+      if (!isVerifiedAdminUser(user)) {
+        void getPartnerStoreByUid(user.uid)
+          .then((storeDoc) => {
+            if (storeDoc) {
+              setIsPartnerStoreOwner(true);
+              upsertPartnerStoreIntoState(storeDoc);
+            } else {
+              setIsPartnerStoreOwner(false);
+            }
+          })
+          .catch(() => {
+            setIsPartnerStoreOwner(false);
+          });
+      } else {
+        setIsPartnerStoreOwner(false);
+      }
     });
     return () => unsubscribe();
   }, []);
@@ -243,8 +334,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!authUser || !authUser.emailVerified) return;
-    const unsubscribe = subscribeOrdersForUser(authUser, (remoteOrders) => {
+    if (!authUser) return;
+    if (!authUser.emailVerified && !isPartnerStoreOwner) return;
+    const unsubscribe = subscribeOrdersForUser(
+      authUser,
+      (remoteOrders) => {
       if (remoteOrders.length === 0) return;
 
       setStores((prev) =>
@@ -316,9 +410,26 @@ export default function App() {
         });
         return Array.from(map.values());
       });
-    });
+    },
+      isPartnerStoreOwner
+    );
     return () => unsubscribe();
-  }, [authUser]);
+  }, [authUser, isPartnerStoreOwner]);
+
+  const handlePartnerLoginSuccess = (
+    user: User,
+    storeData: PartnerStoreDoc | null
+  ) => {
+    if (storeData) {
+      setIsPartnerStoreOwner(true);
+      upsertPartnerStoreIntoState(storeData);
+    }
+    setAdminEntryConfig({
+      role: 'owner',
+      storeId: storeData?.ownerId || user.uid,
+    });
+    showToast(`Bem-vindo ao painel, ${storeData?.nome || user.email || 'Parceiro'}!`);
+  };
 
   const handleGoogleSignIn = async () => {
     try {
@@ -746,7 +857,43 @@ export default function App() {
         </div>
       )}
 
-      {isAdminMode ? (
+      {isPartnerAuthOpen ? (
+        <PainelRestauranteProtegido
+          onLoginSuccess={handlePartnerLoginSuccess}
+          onCancel={() => {
+            setIsPartnerAuthOpen(false);
+            if (
+              typeof window !== 'undefined' &&
+              /^\/parceiros?$/i.test(window.location.pathname)
+            ) {
+              window.history.replaceState({}, '', '/');
+            }
+          }}
+        >
+          {({ usuario, sair }) => (
+            <PainelRestaurante
+              user={usuario}
+              onLogout={sair}
+              stores={stores}
+              setStores={setStores}
+              coupons={coupons}
+              onAddStoreCoupon={handleAddStoreCoupon}
+              onToggleCouponActive={handleToggleCouponActive}
+              onSyncCustomerOrderStatus={handleSyncCustomerOrderStatus}
+              onExitToClient={() => {
+                setIsPartnerAuthOpen(false);
+                if (
+                  typeof window !== 'undefined' &&
+                  /^\/parceiros?$/i.test(window.location.pathname)
+                ) {
+                  window.history.replaceState({}, '', '/');
+                }
+              }}
+              onToast={showToast}
+            />
+          )}
+        </PainelRestauranteProtegido>
+      ) : isAdminMode ? (
         <AdminMasterPanel
           stores={stores}
           setStores={setStores}
@@ -762,6 +909,12 @@ export default function App() {
           authUser={authUser}
           onSignInGoogle={() => void handleGoogleSignIn()}
           onSignOutGoogle={() => void handleGoogleSignOut()}
+          onOpenPartnerAuth={() => {
+            setIsAdminMode(false);
+            setIsPartnerAuthOpen(true);
+          }}
+          initialRole={adminEntryConfig.role}
+          initialStoreId={adminEntryConfig.storeId}
           onExitAdmin={() => setIsAdminMode(false)}
           onToast={showToast}
         />
@@ -1548,7 +1701,29 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => setIsAdminMode(true)}
+                onClick={() => setIsPartnerAuthOpen(true)}
+                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-orange-50/60 transition"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-lg">🏪</span>
+                  <div>
+                    <p className="text-sm font-bold text-gray-900">
+                      Saborô Parceiros (Login / Cadastro)
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      Cadastre sua loja ou acesse com e-mail e senha
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[#EA580C] font-bold">&gt;</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAdminEntryConfig({ role: 'master', storeId: null });
+                  setIsAdminMode(true);
+                }}
                 className="w-full px-5 py-4 flex items-center justify-between text-left bg-neutral-950 hover:bg-neutral-900 text-white transition"
               >
                 <div className="flex items-center gap-3">

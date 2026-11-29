@@ -35,6 +35,12 @@ service cloud.firestore {
       );
     }
 
+    function isOwnStore(restaurantId) {
+      return isSignedIn() &&
+        restaurantId == request.auth.uid &&
+        exists(/databases/$(database)/documents/stores/$(request.auth.uid));
+    }
+
     function isValidStatus(status) {
       return status in ['aguardando_pix', 'pix_recebido', 'em_rota', 'concluido', 'recusado'];
     }
@@ -91,20 +97,71 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidStore(data, storeId) {
+      return data.ownerId is string &&
+        data.ownerId == storeId &&
+        isValidId(storeId) &&
+        isNonEmptyString(data.nome, 120) &&
+        data.whatsapp is string &&
+        data.whatsapp.size() >= 8 &&
+        data.whatsapp.size() <= 30 &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 160 &&
+        data.aberta is bool &&
+        data.createdAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
     // 3. Admins Collection (Read-only self lookup; never client-writable)
     match /admins/{userId} {
       allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
       allow list, create, update, delete: if false;
     }
 
-    // 4. Orders Collection (Contains customer PII)
-    match /orders/{orderId} {
-      allow get: if isVerifiedUser() && isValidId(orderId) && (
-        isAdmin() || existing().ownerUid == request.auth.uid
+    // 4. Partner Stores Collection (PII isolated to owner & admin)
+    match /stores/{storeId} {
+      allow get: if isSignedIn() && isValidId(storeId) && (
+        isAdmin() || storeId == request.auth.uid || existing().ownerId == request.auth.uid
       );
 
-      allow list: if isVerifiedUser() && (
-        isAdmin() || resource.data.ownerUid == request.auth.uid
+      allow list: if isSignedIn() && (
+        isAdmin() || resource.data.ownerId == request.auth.uid
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(storeId) &&
+        storeId == request.auth.uid &&
+        incoming().keys().hasAll(['ownerId', 'nome', 'whatsapp', 'email', 'aberta', 'createdAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'nome', 'whatsapp', 'email', 'aberta', 'createdAt']) &&
+        isValidStore(incoming(), storeId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(storeId) &&
+        isValidStore(incoming(), storeId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || existing().ownerId == request.auth.uid) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nome', 'whatsapp', 'aberta', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // 5. Orders Collection (Contains customer PII)
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (
+        isAdmin() ||
+        isOwnStore(existing().restaurantId) ||
+        (isVerifiedUser() && existing().ownerUid == request.auth.uid)
+      );
+
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.restaurantId == request.auth.uid ||
+        (isVerifiedUser() && resource.data.ownerUid == request.auth.uid)
       );
 
       allow create: if isVerifiedUser() &&
@@ -125,7 +182,7 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
 
-      allow update: if isAdmin() &&
+      allow update: if (isAdmin() || isOwnStore(existing().restaurantId)) &&
         isValidId(orderId) &&
         isValidOrder(incoming(), orderId) &&
         incoming().ownerUid == existing().ownerUid &&
@@ -183,7 +240,7 @@ service cloud.firestore {
         existsAfter(/databases/$(database)/documents/orders/$(orderId)) &&
         getAfter(/databases/$(database)/documents/orders/$(orderId)).data.status == incoming().status;
 
-      allow update: if isAdmin() &&
+      allow update: if (isAdmin() || isOwnStore(existing().restaurantId)) &&
         isValidId(orderId) &&
         isValidOrderTracking(incoming(), orderId) &&
         incoming().ownerUid == existing().ownerUid &&

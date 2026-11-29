@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { formatBRL } from '../data/saboroData';
 import { isVerifiedAdminUser } from '../firebase';
@@ -27,6 +27,11 @@ interface AdminMasterPanelProps {
   authUser: User | null;
   onSignInGoogle: () => void;
   onSignOutGoogle: () => void;
+  onOpenPartnerAuth?: () => void;
+  partnerOnlyMode?: boolean;
+  onPartnerSignOut?: () => void;
+  initialRole?: RoleView;
+  initialStoreId?: string | null;
   onExitAdmin: () => void;
   onToast: (msg: string) => void;
 }
@@ -64,14 +69,27 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
   authUser,
   onSignInGoogle,
   onSignOutGoogle,
+  onOpenPartnerAuth,
+  partnerOnlyMode = false,
+  onPartnerSignOut,
+  initialRole = 'master',
+  initialStoreId = null,
   onExitAdmin,
   onToast,
 }) => {
-  const [role, setRole] = useState<RoleView>('master');
+  const [role, setRole] = useState<RoleView>(partnerOnlyMode ? 'owner' : initialRole);
   const [enteredFromMaster, setEnteredFromMaster] = useState(false);
   const [masterSubTab, setMasterSubTab] = useState<MasterSubTab>('stores');
   const [storeSubTab, setStoreSubTab] = useState<StoreSubTab>('orders');
-  const [selectedStoreId, setSelectedStoreId] = useState<string>(stores[0]?.id || 'brasa');
+  const [selectedStoreId, setSelectedStoreId] = useState<string>(
+    initialStoreId || stores[0]?.id || 'brasa'
+  );
+
+  useEffect(() => {
+    if (initialStoreId && stores.some((s) => s.id === initialStoreId)) {
+      setSelectedStoreId(initialStoreId);
+    }
+  }, [initialStoreId, stores]);
   const [newCityName, setNewCityName] = useState('');
 
   // Form States (Master Pop-up Coupon)
@@ -351,34 +369,45 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
               <span className="px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-extrabold bg-neutral-900 text-[#FFB52E] whitespace-nowrap shrink-0">
                 {role === 'master' ? '👑 Master' : '🏪 1 Loja'}
               </span>
+              {partnerOnlyMode && onPartnerSignOut && (
+                <button
+                  type="button"
+                  onClick={onPartnerSignOut}
+                  className="min-h-[34px] px-2.5 py-1 rounded-xl bg-red-50 hover:bg-red-100 text-[#D92027] text-[11px] font-extrabold transition shrink-0"
+                >
+                  Sair
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Linha 2: Seletor segmentado em largura total */}
-          <div className="grid grid-cols-2 w-full bg-gray-100 p-1 rounded-2xl gap-1">
-            <button
-              type="button"
-              onClick={() => handleSelectRole('master')}
-              className={`min-h-[40px] px-1.5 py-2 rounded-xl text-[11px] sm:text-xs text-center leading-tight transition ${
-                role === 'master'
-                  ? 'font-extrabold bg-[#D92027] text-white shadow-sm'
-                  : 'font-bold text-gray-700 hover:text-gray-950'
-              }`}
-            >
-              👑 Eu (Master Multi-Lojas)
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectRole('owner')}
-              className={`min-h-[40px] px-1.5 py-2 rounded-xl text-[11px] sm:text-xs text-center leading-tight transition ${
-                role === 'owner'
-                  ? 'font-extrabold bg-[#D92027] text-white shadow-sm'
-                  : 'font-bold text-gray-700 hover:text-gray-950'
-              }`}
-            >
-              🏪 Admin Dono (1 Loja)
-            </button>
-          </div>
+          {/* Linha 2: Seletor segmentado em largura total (oculto para dono restrito à própria loja) */}
+          {!partnerOnlyMode && (
+            <div className="grid grid-cols-2 w-full bg-gray-100 p-1 rounded-2xl gap-1">
+              <button
+                type="button"
+                onClick={() => handleSelectRole('master')}
+                className={`min-h-[40px] px-1.5 py-2 rounded-xl text-[11px] sm:text-xs text-center leading-tight transition ${
+                  role === 'master'
+                    ? 'font-extrabold bg-[#D92027] text-white shadow-sm'
+                    : 'font-bold text-gray-700 hover:text-gray-950'
+                }`}
+              >
+                👑 Eu (Master Multi-Lojas)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectRole('owner')}
+                className={`min-h-[40px] px-1.5 py-2 rounded-xl text-[11px] sm:text-xs text-center leading-tight transition ${
+                  role === 'owner'
+                    ? 'font-extrabold bg-[#D92027] text-white shadow-sm'
+                    : 'font-bold text-gray-700 hover:text-gray-950'
+                }`}
+              >
+                🏪 Admin Dono (1 Loja)
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
@@ -809,13 +838,24 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
                     Desconectar
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={onSignInGoogle}
-                    className="px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-[11px] font-extrabold transition shrink-0"
-                  >
-                    Conectar Google
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    {onOpenPartnerAuth && (
+                      <button
+                        type="button"
+                        onClick={onOpenPartnerAuth}
+                        className="px-3 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-[11px] font-extrabold transition shrink-0"
+                      >
+                        Login Parceiro
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={onSignInGoogle}
+                      className="px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-[11px] font-extrabold transition shrink-0"
+                    >
+                      Conectar Google
+                    </button>
+                  </div>
                 )}
               </div>
 

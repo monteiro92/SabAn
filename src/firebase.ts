@@ -10,6 +10,7 @@ import {
 import {
   collection,
   doc,
+  getDoc,
   getDocFromServer,
   getFirestore,
   onSnapshot,
@@ -235,15 +236,47 @@ export async function createFirestoreOrder(input: {
   }
 }
 
+export interface PartnerStoreDoc {
+  ownerId: string;
+  nome: string;
+  whatsapp: string;
+  email: string;
+  aberta: boolean;
+}
+
+export async function getPartnerStoreByUid(uid: string): Promise<PartnerStoreDoc | null> {
+  if (!uid) return null;
+  const path = `stores/${uid}`;
+  try {
+    const snap = await getDoc(doc(db, 'stores', uid));
+    if (!snap.exists()) return null;
+    return snap.data() as PartnerStoreDoc;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
 export async function updateFirestoreOrderStatus(
   orderId: string,
   novoStatus: AdminOrderLifecycleStatus
 ): Promise<boolean> {
   const user = auth.currentUser;
-  if (!isVerifiedAdminUser(user)) return false;
+  if (!user) return false;
 
   const cleanId = sanitizeId(orderId, '');
   if (!cleanId) return false;
+
+  const isAdmin = isVerifiedAdminUser(user);
+  let isPartnerOwner = false;
+  if (!isAdmin) {
+    try {
+      const storeSnap = await getDoc(doc(db, 'stores', user.uid));
+      isPartnerOwner = storeSnap.exists();
+    } catch {
+      isPartnerOwner = false;
+    }
+  }
+  if (!isAdmin && !isPartnerOwner) return false;
 
   const path = `orders/${cleanId}`;
   try {
@@ -299,9 +332,10 @@ export function subscribePublicOrderTracking(
 
 export function subscribeOrdersForUser(
   user: User,
-  onData: (orders: FirestoreOrderDoc[]) => void
+  onData: (orders: FirestoreOrderDoc[]) => void,
+  isPartnerStore = false
 ): Unsubscribe {
-  if (!user.emailVerified) {
+  if (!user.emailVerified && !isPartnerStore) {
     onData([]);
     return () => {};
   }
@@ -309,7 +343,9 @@ export function subscribeOrdersForUser(
   const path = 'orders';
   const q = isVerifiedAdminUser(user)
     ? query(collection(db, 'orders'))
-    : query(collection(db, 'orders'), where('ownerUid', '==', user.uid));
+    : isPartnerStore
+      ? query(collection(db, 'orders'), where('restaurantId', '==', user.uid))
+      : query(collection(db, 'orders'), where('ownerUid', '==', user.uid));
 
   return onSnapshot(
     q,
