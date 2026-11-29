@@ -87,6 +87,9 @@ app.use(express.json({ limit: '1mb' }));
 
 app.post('/api/asaas-pix', requireUser, async (req, res) => {
   try {
+    if (req.user.firebase?.sign_in_provider === 'anonymous') {
+      return res.status(403).json({ error: 'O modo demo não pode gerar cobranças reais.' });
+    }
     const { planoId, bannerUrl, descontoDestaque } = req.body || {};
     const plan = BOOST_PLANS[planoId];
     if (!plan) return res.status(400).json({ error: 'Plano inválido.' });
@@ -146,6 +149,54 @@ app.post('/api/asaas-pix', requireUser, async (req, res) => {
   }
 });
 
+app.post('/api/asaas-simulate-paid', requireUser, async (req, res) => {
+  try {
+    if (process.env.ASAAS_ENABLE_TEST_SIMULATION !== 'true') {
+      return res.status(404).json({ error: 'Simulação de pagamento desativada neste ambiente.' });
+    }
+    if (req.user.firebase?.sign_in_provider !== 'anonymous') {
+      return res.status(403).json({ error: 'A simulação está disponível somente para sessões do Modo Demo.' });
+    }
+    const { planoId, bannerUrl, descontoDestaque } = req.body || {};
+    const plan = BOOST_PLANS[planoId];
+    if (!plan) return res.status(400).json({ error: 'Plano inválido.' });
+    const storeRef = adminDb.collection('stores').doc(req.user.uid);
+    const storeSnap = await storeRef.get();
+    if (!storeSnap.exists || storeSnap.data().ownerId !== req.user.uid) {
+      return res.status(403).json({ error: 'Loja demo não encontrada.' });
+    }
+    const store = storeSnap.data();
+    const safeBanner = typeof bannerUrl === 'string' && (
+      bannerUrl.startsWith('https://firebasestorage.googleapis.com/') ||
+      bannerUrl.startsWith('https://images.unsplash.com/')
+    ) ? bannerUrl : null;
+    if (plan.type === 'destaque' && !safeBanner) {
+      return res.status(400).json({ error: 'Selecione um banner pronto ou envie uma foto para o Storage.' });
+    }
+    const discount = ['30%', '50%', '60%'].includes(descontoDestaque) ? descontoDestaque : '50%';
+    const paymentId = 'TEST_' + req.user.uid + '_' + Date.now();
+    const paymentRef = adminDb.collection('asaas_payments').doc(paymentId);
+    const storeName = String(store.nome || 'Restaurante Parceiro').trim() || 'Saborô';
+    const city = String(store.cidade || 'Balsas').trim() || 'Balsas';
+    await adminDb.runTransaction(async (transaction) => {
+      const freshStore = await transaction.get(storeRef);
+      if (!freshStore.exists) throw new Error('Loja demo não encontrada.');
+      if (plan.type === 'destaque') {
+        const expiryIso = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+        const highlightRef = adminDb.collection('destaques_ativos').doc(req.user.uid);
+        transaction.set(storeRef, { nome: storeName, cidade: city, emDestaque: true, destaqueAte: expiryIso, bannerUrl: safeBanner, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        transaction.set(highlightRef, { lojaId: req.user.uid, lojaNome: storeName, cidade: city, descontoTexto: discount, bannerUrl: safeBanner, icone: '🔥', ativo: true, expiraEm: expiryIso, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      } else {
+        transaction.set(storeRef, { saldoCupons: FieldValue.increment(Number(plan.quantity || 0)), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      }
+      transaction.set(paymentRef, { paymentId, lojaId: req.user.uid, planoId, status: 'RECEIVED', valor: plan.value, tipo: plan.type, quantidade: plan.quantity || null, bannerUrl: plan.type === 'destaque' ? safeBanner : null, descontoDestaque: discount, ambiente: 'DEMO', createdAt: FieldValue.serverTimestamp(), confirmedAt: FieldValue.serverTimestamp(), asaasEvent: 'TEST_SIMULATION' });
+    });
+    return res.json({ ok: true, paymentId, status: 'RECEIVED', ambiente: 'DEMO' });
+  } catch (error) {
+    console.error('Erro na simulação de pagamento Saborô:', error);
+    return res.status(500).json({ error: 'Não foi possível concluir a simulação.' });
+  }
+});
 app.get('/api/asaas-payment/:paymentId', requireUser, async (req, res) => {
   try {
     const snap = await adminDb.collection('asaas_payments').doc(req.params.paymentId).get();
