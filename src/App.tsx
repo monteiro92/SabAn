@@ -1239,9 +1239,11 @@ export default function App() {
                     id: rest.id,
                     nome: rest.name,
                     nota: rest.rating,
-                    selo: rest.isOpen && rest.promoBadge && rest.promoBadge !== 'Nova Loja'
-                      ? rest.promoBadge
-                      : undefined,
+                    logoUrl: rest.logoUrl,
+                    seloVerificado: rest.seloVerificado,
+                    seloAte: rest.seloAte,
+                    seloQualidade: rest.seloQualidade,
+                    emDestaque: rest.emDestaque,
                     tempo: rest.eta,
                     aberta: rest.isOpen,
                     entregaGratis: rest.deliveryFee === 0,
