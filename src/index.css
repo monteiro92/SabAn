@@ -26,9 +26,9 @@
   }
 }
 
-:focus-visible {
-  outline: 2px solid var(--saboro-yellow);
-  outline-offset: 3px;
+ :focus-visible {
+  outline: 2px solid var(--saboro-yellow) !important;
+  outline-offset: 3px !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
