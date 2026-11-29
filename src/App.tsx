@@ -2058,7 +2058,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setActiveTab('pedidos')}
-            className={`relative flex flex-col items-center justify-center gap-1 focus:outline-none py-1 transition ${
+            className={`relative flex min-h-[44px] flex-col items-center justify-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)] py-1 transition ${
               activeTab === 'pedidos' ? 'text-[var(--saboro-red)]' : 'text-[var(--saboro-muted)] hover:text-[var(--saboro-text)]'
             }`}
           >
