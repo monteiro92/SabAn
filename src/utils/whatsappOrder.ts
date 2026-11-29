@@ -16,7 +16,7 @@ export function formatarTelefoneDDI(telefone: string): string {
 
 export function buildOrderTrackingUrl(pedidoId: string): string {
   const cleanId = pedidoId.replace(/^#/, '').trim();
-  return `https://saboro.pro/acompanhar/${encodeURIComponent(cleanId)}`;
+  return `https://saboro.pro/${encodeURIComponent(cleanId)}`;
 }
 
 export function gerarMensagemWhatsAppPedido(
