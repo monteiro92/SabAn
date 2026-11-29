@@ -42,7 +42,7 @@ const CATEGORIAS_ATUAIS: Categoria[] = [
     id: 'todos',
     categoria: 'Todos',
     nome: 'Todos',
-    iconeUrl: 'https://cdn-icons-png.flaticon.com/512/3258/3258522.png',
+    iconeUrl: 'https://cdn-icons-png.flaticon.com/512/869/869636.png',
     bgCard: 'bg-[#F9EBEB]',
   },
 ];
@@ -57,8 +57,8 @@ export function CategoriasCarousel({
   onSelecionarCategoria,
 }: CategoriasCarouselProps) {
   return (
-    <section className="py-1.5" aria-label="Categorias de restaurantes">
-      <div className="flex items-center justify-between gap-2 overflow-x-auto px-1 pb-1.5 scrollbar-none">
+    <section className="mt-1" aria-label="Categorias de restaurantes">
+      <div className="flex items-center justify-between gap-2 overflow-x-auto px-2 pt-2 pb-1.5 scrollbar-none">
         {CATEGORIAS_ATUAIS.map((cat) => {
           const selecionada = categoriaAtiva === cat.categoria;
 
@@ -73,7 +73,7 @@ export function CategoriasCarousel({
               <div
                 className={`w-[50px] h-[50px] rounded-full flex items-center justify-center p-2 transition ${cat.bgCard} ${
                   selecionada
-                    ? 'ring-2 ring-[#DC2626] shadow-2xs'
+                    ? 'ring-2 ring-[#DC2626] ring-offset-1 ring-offset-white'
                     : 'hover:brightness-95'
                 }`}
               >
