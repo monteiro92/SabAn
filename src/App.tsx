@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useCidadesAtendidas } from './hooks/useCidadesAtendidas';
 import type { User } from 'firebase/auth';
 import { AdminMasterPanel } from './components/AdminMasterPanel';
 import { CheckoutOverlay } from './components/CheckoutOverlay';
@@ -203,15 +204,11 @@ export default function App() {
     return 10;
   });
 
-  const [activeCities, setActiveCities] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.CITIES);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore
-    }
-    return ['Balsas - MA', 'Riachão - MA'];
-  });
+  const cidadesAtendidas = useCidadesAtendidas();
+  const activeCities = useMemo(
+    () => cidadesAtendidas.map((cidade) => `${cidade.nome} - ${cidade.uf}`),
+    [cidadesAtendidas]
+  );
 
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
@@ -506,14 +503,6 @@ export default function App() {
       // ignore
     }
   }, [commissionPct]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.CITIES, JSON.stringify(activeCities));
-    } catch {
-      // ignore
-    }
-  }, [activeCities]);
 
   // Carrossel automático de banners promocionais
   useEffect(() => {
@@ -906,7 +895,6 @@ export default function App() {
           commissionPct={commissionPct}
           setCommissionPct={setCommissionPct}
           activeCities={activeCities}
-          setActiveCities={setActiveCities}
           authUser={authUser}
           onSignInGoogle={() => void handleGoogleSignIn()}
           onSignOutGoogle={() => void handleGoogleSignOut()}
