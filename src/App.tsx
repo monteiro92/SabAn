@@ -91,9 +91,9 @@ function extractTrackedOrderIdFromUrl(): string | null {
   const match = window.location.pathname.match(/^\/(SB-\d{4})\/?$/i);
   if (!match) return null;
   try {
-    return decodeURIComponent(match[1]).replace(/^#/, '').trim() || null;
+    return decodeURIComponent(match[1]).replace(/^#/, '').trim().toUpperCase() || null;
   } catch {
-    return match[1].replace(/^#/, '').trim() || null;
+    return match[1].replace(/^#/, '').trim().toUpperCase() || null;
   }
 }
 
