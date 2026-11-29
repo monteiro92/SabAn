@@ -129,7 +129,7 @@ export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) 
                       </span>
                       <span>•</span>
                       {loja.entregaGratis ? (
-                        <strong className="text-[#15803D] font-bold">Grátis</strong>
+                        <strong className="text-[var(--saboro-red)] font-bold">Grátis</strong>
                       ) : (
                         <span>{loja.taxaEntrega}</span>
                       )}
@@ -137,7 +137,7 @@ export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) 
 
                     {loja.cupomTexto && (
                       <div className="pt-0.5">
-                        <span className="inline-flex items-center gap-1 bg-emerald-50 text-[#15803D] text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                        <span className="inline-flex items-center gap-1 bg-emerald-50 text-[var(--saboro-green)] text-[11px] font-bold px-2.5 py-0.5 rounded-full">
                           <Ticket className="w-3 h-3" />
                           {loja.cupomTexto}
                         </span>
