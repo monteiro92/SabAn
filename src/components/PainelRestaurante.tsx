@@ -12,6 +12,11 @@ import {
 } from 'firebase/firestore';
 import { LogOut, Plus, Store, Rocket } from 'lucide-react';
 import { ImpulsionarTab } from './ImpulsionarTab';
+import {
+  OwnerCouponInput,
+  OwnerCouponsSection,
+  OwnerMenuSection,
+} from './OwnerMenuAndCoupons';
 import { formatBRL } from '../data/saboroData';
 import {
   db,
@@ -36,7 +41,20 @@ export interface PainelRestauranteProps {
   stores?: Restaurant[];
   setStores?: React.Dispatch<React.SetStateAction<Restaurant[]>>;
   coupons?: Coupon[];
-  onAddStoreCoupon?: (store: Restaurant, code: string, offText: string) => void;
+  onAddStoreCoupon?: (
+    store: Restaurant,
+    code: string,
+    offText: string,
+    details?: {
+      type?: 'percent' | 'fixed';
+      value?: number;
+      minOrder?: number;
+      conditionLabel?: string;
+      description?: string;
+    }
+  ) => void;
+  onUpdateCoupon?: (couponId: string, patch: Partial<Coupon>) => void;
+  onDeleteCoupon?: (couponId: string) => void;
   onToggleCouponActive?: (couponId: string) => void;
   onSyncCustomerOrderStatus?: (orderId: string, status: OrderStatus) => void;
   onExitToClient?: () => void;
@@ -64,6 +82,8 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
   setStores,
   coupons,
   onAddStoreCoupon,
+  onUpdateCoupon,
+  onDeleteCoupon,
   onToggleCouponActive,
   onSyncCustomerOrderStatus,
   onExitToClient,
@@ -91,11 +111,6 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
   const [setupWhatsapp, setSetupWhatsapp] = useState('');
   const [savingSetup, setSavingSetup] = useState(false);
 
-  // Formulários internos
-  const [bmName, setBmName] = useState('');
-  const [bmPrice, setBmPrice] = useState('');
-  const [bcCode, setBcCode] = useState('');
-  const [bcDesc, setBcDesc] = useState('');
   const [togglingOpen, setTogglingOpen] = useState(false);
 
   const notify = (msg: string) => {
@@ -393,20 +408,7 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
     notify(`Pedido simulado ${code} recebido!`);
   };
 
-  const handleAddMenuItem = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!bmName.trim() || !bmPrice) return;
-    const price = parseFloat(bmPrice.replace(',', '.'));
-    if (Number.isNaN(price) || price <= 0) return;
-
-    const newItem: MenuItem = {
-      id: `item-${Date.now()}`,
-      name: bmName.trim(),
-      description: `Preparado na hora em ${storeName}`,
-      price,
-      available: true,
-    };
-
+  const handleAddMenuItem = (newItem: MenuItem) => {
     if (setStores && syncedStore) {
       setStores((prev) =>
         prev.map((s) =>
@@ -416,10 +418,44 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
     } else {
       setLocalMenu((prev) => [newItem, ...prev]);
     }
-
-    setBmName('');
-    setBmPrice('');
     notify('Produto adicionado ao cardápio!');
+  };
+
+  const handleUpdateMenuItem = (itemId: string, patch: Partial<MenuItem>) => {
+    if (setStores && syncedStore) {
+      setStores((prev) =>
+        prev.map((s) =>
+          s.id === user.uid
+            ? {
+                ...s,
+                menu: s.menu.map((it) =>
+                  it.id === itemId ? { ...it, ...patch } : it
+                ),
+              }
+            : s
+        )
+      );
+    } else {
+      setLocalMenu((prev) =>
+        prev.map((it) => (it.id === itemId ? { ...it, ...patch } : it))
+      );
+    }
+    notify('Produto atualizado no cardápio!');
+  };
+
+  const handleDeleteMenuItem = (itemId: string) => {
+    if (setStores && syncedStore) {
+      setStores((prev) =>
+        prev.map((s) =>
+          s.id === user.uid
+            ? { ...s, menu: s.menu.filter((it) => it.id !== itemId) }
+            : s
+        )
+      );
+    } else {
+      setLocalMenu((prev) => prev.filter((it) => it.id !== itemId));
+    }
+    notify('Produto excluído do cardápio.');
   };
 
   const handleToggleItemAvailability = (itemId: string) => {
@@ -445,43 +481,61 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
     }
   };
 
-  const handleCreateStoreCoupon = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!bcCode.trim() || !bcDesc.trim()) return;
-    const cleanCode = bcCode.toUpperCase().trim();
-    const cleanDesc = bcDesc.trim();
-
+  const handleCreateStoreCoupon = (input: OwnerCouponInput) => {
     if (onAddStoreCoupon) {
-      onAddStoreCoupon(currentRestaurantObj, cleanCode, cleanDesc);
-    } else {
-      const isPercent = cleanDesc.includes('%');
-      const numMatch = cleanDesc.match(/\d+/);
-      const val = numMatch ? parseInt(numMatch[0], 10) : 15;
-      const newCoupon: Coupon = {
-        id: `sc-${Date.now()}`,
-        code: cleanCode,
-        restaurantId: user.uid,
-        storeTitle: storeName,
-        storeSub: 'Parceiro Saborô',
-        discountLabel: isPercent ? `${val}%` : `R$ ${val}`,
-        discountSuffix: 'OFF',
-        conditionLabel: `exclusivo ${storeName}`,
-        description: `Cupom exclusivo ${cleanCode} válido em ${storeName}.`,
-        type: isPercent ? 'percent' : 'fixed',
-        value: val,
-        minOrder: 0,
-        leftBg: '#1F2937',
-        accentText: 'text-amber-400',
-        emoji: '🎟️',
-        active: true,
-        isPopup: false,
-      };
-      setLocalCoupons((prev) => [newCoupon, ...prev]);
-      notify(`Cupom ${cleanCode} criado para ${storeName}!`);
+      onAddStoreCoupon(currentRestaurantObj, input.code, input.offText, {
+        type: input.type,
+        value: input.value,
+        minOrder: input.minOrder,
+        conditionLabel: input.conditionLabel,
+        description: input.description,
+      });
+      return;
     }
 
-    setBcCode('');
-    setBcDesc('');
+    const discountLabel =
+      input.type === 'percent' ? `${input.value}%` : `R$ ${input.value}`;
+    const newCoupon: Coupon = {
+      id: `sc-${Date.now()}`,
+      code: input.code,
+      restaurantId: user.uid,
+      storeTitle: storeName,
+      storeSub: 'Parceiro Saborô',
+      discountLabel,
+      discountSuffix: 'OFF',
+      conditionLabel: input.conditionLabel,
+      description: input.description,
+      type: input.type,
+      value: input.value,
+      minOrder: input.minOrder,
+      leftBg: '#1F2937',
+      accentText: 'text-amber-400',
+      emoji: '🎟️',
+      active: true,
+      isPopup: false,
+    };
+    setLocalCoupons((prev) => [newCoupon, ...prev]);
+    notify(`Cupom ${input.code} criado para ${storeName}!`);
+  };
+
+  const handleEditStoreCoupon = (couponId: string, patch: Partial<Coupon>) => {
+    if (onUpdateCoupon) {
+      onUpdateCoupon(couponId, patch);
+      return;
+    }
+    setLocalCoupons((prev) =>
+      prev.map((c) => (c.id === couponId ? { ...c, ...patch } : c))
+    );
+    notify('Cupom atualizado!');
+  };
+
+  const handleRemoveStoreCoupon = (couponId: string) => {
+    if (onDeleteCoupon) {
+      onDeleteCoupon(couponId);
+      return;
+    }
+    setLocalCoupons((prev) => prev.filter((c) => c.id !== couponId));
+    notify('Cupom excluído.');
   };
 
   const handleToggleCoupon = (couponId: string) => {
@@ -744,145 +798,28 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
 
         {/* ABA 2: MEU CARDÁPIO */}
         {storeSubTab === 'menu' && (
-          <section className="space-y-4">
-            <form
-              onSubmit={handleAddMenuItem}
-              className="bg-white rounded-[20px] p-4 border border-gray-200/80 grid grid-cols-1 sm:grid-cols-3 gap-3"
-            >
-              <input
-                type="text"
-                value={bmName}
-                onChange={(e) => setBmName(e.target.value)}
-                placeholder="Nome do produto"
-                required
-                className="px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#D92027]"
-              />
-              <input
-                type="number"
-                step="0.01"
-                min="0.50"
-                value={bmPrice}
-                onChange={(e) => setBmPrice(e.target.value)}
-                placeholder="Preço R$"
-                required
-                className="px-4 py-2.5 rounded-xl border border-gray-200 text-sm tabular-nums focus:outline-none focus:border-[#D92027]"
-              />
-              <button
-                type="submit"
-                className="min-h-[42px] px-4 py-2.5 rounded-xl bg-[#D92027] text-white text-xs font-extrabold hover:bg-red-700 transition"
-              >
-                + Adicionar Produto
-              </button>
-            </form>
-
-            <div className="space-y-2.5">
-              {menuItems.map((item) => {
-                const isAvailable = item.available !== false;
-                return (
-                  <div
-                    key={item.id}
-                    className="bg-white rounded-2xl p-3.5 border border-gray-200/80 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-extrabold text-gray-900 truncate">
-                        {item.name}
-                      </p>
-                      <p className="text-xs font-extrabold text-[#D92027] tabular-nums mt-0.5">
-                        {formatBRL(item.price)}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleItemAvailability(item.id)}
-                      className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-extrabold shrink-0 transition ${
-                        isAvailable
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : 'bg-gray-100 text-gray-600 border border-gray-200'
-                      }`}
-                    >
-                      {isAvailable ? 'Disponível' : 'Esgotado'}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+          <OwnerMenuSection
+            storeName={storeName}
+            items={menuItems}
+            onAddItem={handleAddMenuItem}
+            onUpdateItem={handleUpdateMenuItem}
+            onDeleteItem={handleDeleteMenuItem}
+            onToggleAvailable={handleToggleItemAvailability}
+            onToast={notify}
+          />
         )}
 
         {/* ABA 3: MEUS CUPONS */}
         {storeSubTab === 'coupons' && (
-          <section className="space-y-4">
-            <form
-              onSubmit={handleCreateStoreCoupon}
-              className="bg-white rounded-[20px] p-4 border border-gray-200/80 grid grid-cols-1 sm:grid-cols-3 gap-3"
-            >
-              <input
-                type="text"
-                value={bcCode}
-                onChange={(e) => setBcCode(e.target.value)}
-                placeholder="Código (ex: LOJA20)"
-                required
-                className="px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-bold uppercase focus:outline-none focus:border-[#D92027]"
-              />
-              <input
-                type="text"
-                value={bcDesc}
-                onChange={(e) => setBcDesc(e.target.value)}
-                placeholder="Desconto (ex: 20% OFF ou R$ 10 OFF)"
-                required
-                className="px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#D92027]"
-              />
-              <button
-                type="submit"
-                className="min-h-[42px] px-4 py-2.5 rounded-xl bg-[#D92027] text-white text-xs font-extrabold hover:bg-red-700 transition"
-              >
-                + Criar Cupom da Loja
-              </button>
-            </form>
-
-            {storeCoupons.length === 0 ? (
-              <div className="bg-white rounded-[20px] p-8 text-center text-xs text-gray-500 border border-gray-200/80">
-                Nenhum cupom exclusivo cadastrado para {storeName}.
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                {storeCoupons.map((c) => {
-                  const isActive = c.active !== false;
-                  return (
-                    <div
-                      key={c.id}
-                      className="bg-white rounded-[20px] p-3.5 sm:p-4 border border-gray-200/80 flex flex-col justify-between gap-3"
-                    >
-                      <div>
-                        <div className="flex flex-wrap items-center justify-between gap-1">
-                          <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 text-xs font-extrabold">
-                            {c.code}
-                          </span>
-                          <span className="text-xs font-extrabold text-[#D92027] tabular-nums">
-                            {c.discountLabel} {c.discountSuffix}
-                          </span>
-                        </div>
-                        <p className="text-xs font-bold text-gray-900 mt-2">
-                          {c.conditionLabel}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleCoupon(c.id)}
-                        className={`w-full py-1.5 rounded-xl text-xs font-extrabold transition ${
-                          isActive
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-gray-100 text-gray-500'
-                        }`}
-                      >
-                        {isActive ? 'Ativo na Loja' : 'Pausado'}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
+          <OwnerCouponsSection
+            storeName={storeName}
+            coupons={storeCoupons}
+            onCreateCoupon={handleCreateStoreCoupon}
+            onUpdateCoupon={handleEditStoreCoupon}
+            onDeleteCoupon={handleRemoveStoreCoupon}
+            onToggleCoupon={handleToggleCoupon}
+            onToast={notify}
+          />
         )}
       </main>
     </div>

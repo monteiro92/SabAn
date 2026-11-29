@@ -3,6 +3,7 @@ import React from 'react';
 export type OfertaEntregaGratis = {
   id: string;
   lojaId: string;
+  lojaNome?: string;
   titulo: string;
   precoPromo: string;
   precoOriginal?: string | null;
@@ -72,6 +73,11 @@ export function VitrineEntregaGratis({
               <h3 className="line-clamp-2 text-[13px] font-bold leading-snug text-[var(--saboro-text)]">
                 {item.titulo}
               </h3>
+              {item.lojaNome && (
+                <p className="truncate text-[11px] font-semibold text-[var(--saboro-muted)]">
+                  {item.lojaNome}
+                </p>
+              )}
               <div className="flex items-baseline gap-1.5">
                 <span className="text-[13px] font-extrabold text-[var(--saboro-text)]">
                   {item.precoPromo}
@@ -85,7 +91,7 @@ export function VitrineEntregaGratis({
               <div className="flex items-center gap-1 text-[11px] font-medium text-[var(--saboro-muted)]">
                 <span>{item.tempo}</span>
                 <span>•</span>
-                <span className="font-bold text-[var(--saboro-muted)]">
+                <span className="font-bold text-[var(--saboro-green)]">
                   {item.entregaGratis ? 'Grátis' : 'Entrega'}
                 </span>
               </div>

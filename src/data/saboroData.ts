@@ -153,6 +153,7 @@ export const RESTAURANTS: Restaurant[] = [
         price: 34.9,
         tag: 'Mais pedido',
         available: true,
+        imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&q=80',
       },
       {
         id: 'brasa-picanha',
@@ -160,6 +161,7 @@ export const RESTAURANTS: Restaurant[] = [
         description: 'Pão brioche selado na manteiga, blend de picanha na brasa, queijo prato e maionese defumada',
         price: 29.9,
         available: true,
+        imageUrl: 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=400&q=80',
       },
       {
         id: 'brasa-fritas',
@@ -217,6 +219,7 @@ export const RESTAURANTS: Restaurant[] = [
         price: 54.0,
         tag: 'Forno a lenha',
         available: true,
+        imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80',
       },
       {
         id: 'pizza-frango-catupiry',
@@ -224,6 +227,7 @@ export const RESTAURANTS: Restaurant[] = [
         description: '8 fatias, frango desfiado temperado, Catupiry cremoso, milho e orégano',
         price: 58.0,
         available: true,
+        imageUrl: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=400&q=80',
       },
       {
         id: 'pizza-portuguesa',
@@ -321,6 +325,7 @@ export const RESTAURANTS: Restaurant[] = [
         price: 24.0,
         tag: 'Top vendas',
         available: true,
+        imageUrl: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=400&q=80',
       },
       {
         id: 'acai-700-ninho',
@@ -328,6 +333,7 @@ export const RESTAURANTS: Restaurant[] = [
         description: 'Camadas generosas de açaí cremoso, creme de Leite Ninho, Nutella e paçoca',
         price: 32.0,
         available: true,
+        imageUrl: 'https://images.unsplash.com/photo-1501443762994-82bd5dace89a?auto=format&fit=crop&w=400&q=80',
       },
       {
         id: 'acai-vitamina',

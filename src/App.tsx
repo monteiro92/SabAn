@@ -133,7 +133,8 @@ export default function App() {
   const [tabSearch, setTabSearch] = useState('');
   const [bannerIndex, setBannerIndex] = useState(1);
   const [fomeAgoraAtivo, setFomeAgoraAtivo] = useState(false);
-  const [headerOcultoAoRolar, setHeaderOcultoAoRolar] = useState(false);
+  const [searchPinned, setSearchPinned] = useState(false);
+  const searchSentinelRef = useRef<HTMLDivElement | null>(null);
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.THEME);
@@ -173,26 +174,23 @@ export default function App() {
 
   useEffect(() => {
     if (activeTab !== 'inicio') {
-      setHeaderOcultoAoRolar(false);
+      setSearchPinned(false);
       return;
     }
 
-    let ultimaPosicao = window.scrollY;
-    const aoRolar = () => {
-      const posicaoAtual = window.scrollY;
-      if (posicaoAtual <= 40 || homeSearch.trim().length > 0) {
-        setHeaderOcultoAoRolar(false);
-      } else if (posicaoAtual > 80 && posicaoAtual > ultimaPosicao + 4) {
-        setHeaderOcultoAoRolar(true);
-      } else if (posicaoAtual < ultimaPosicao - 4) {
-        setHeaderOcultoAoRolar(false);
+    const atualizarPinBusca = () => {
+      const sentinel = searchSentinelRef.current;
+      if (!sentinel) {
+        setSearchPinned(false);
+        return;
       }
-      ultimaPosicao = posicaoAtual;
+      setSearchPinned(sentinel.getBoundingClientRect().top <= 33);
     };
 
-    window.addEventListener('scroll', aoRolar, { passive: true });
-    return () => window.removeEventListener('scroll', aoRolar);
-  }, [activeTab, homeSearch]);
+    window.addEventListener('scroll', atualizarPinBusca, { passive: true });
+    atualizarPinBusca();
+    return () => window.removeEventListener('scroll', atualizarPinBusca);
+  }, [activeTab]);
 
   const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState<string>(() => {
     try {
@@ -613,39 +611,57 @@ export default function App() {
   }, [stores, selectedCategory, homeSearch, fomeAgoraAtivo]);
 
   const ofertasEntregaGratis = useMemo(() => {
-    // Sem confirmação do bairro, a taxa adicional é desconhecida:
-    // não anunciamos entrega grátis até o cliente selecionar a região.
-    if (!hasChosenNeighborhood) return [];
-
-    return stores
-      .filter(
-        (store) =>
+    const elegiveis = stores.filter((store) => {
+      if (!store.isOpen) return false;
+      if (hasChosenNeighborhood) {
+        return (
           store.city === currentNeighborhood.cityState &&
-          store.isOpen &&
           Math.round(getEffectiveDeliveryFee(store, currentNeighborhood) * 100) === 0
-      )
-      .flatMap((store) =>
-        store.menu
-          .filter((item) => item.available)
-          .slice(0, 2)
-          .map((item) => ({
+        );
+      }
+      return Math.round(Number(store.deliveryFee ?? 0) * 100) === 0;
+    });
+
+    const ordenadas = [...elegiveis].sort((a, b) => {
+      const aMatch = a.city === currentNeighborhood.cityState ? 0 : 1;
+      const bMatch = b.city === currentNeighborhood.cityState ? 0 : 1;
+      return aMatch - bMatch;
+    });
+
+    return ordenadas.flatMap((store) => {
+      const demoStore = RESTAURANTS.find((r) => r.id === store.id);
+      return store.menu
+        .filter((item) => item.available)
+        .slice(0, 2)
+        .map((item) => {
+          const fallbackImage =
+            item.imageUrl ||
+            demoStore?.menu.find((m) => m.id === item.id)?.imageUrl ||
+            '';
+          return {
             id: `${store.id}-${item.id}`,
             lojaId: store.id,
+            lojaNome: store.name,
             titulo: item.name,
             precoPromo: formatBRL(item.price),
             tempo: store.eta,
             entregaGratis: true,
             destaque: Boolean(item.tag),
-            imagemUrl: item.imageUrl || '',
-          }))
-      );
+            imagemUrl: fallbackImage,
+          };
+        });
+    });
   }, [stores, currentNeighborhood, hasChosenNeighborhood]);
 
   const searchTabResults = useMemo(() => {
     const q = tabSearch.trim().toLowerCase();
     return stores.filter((r) => {
       if (!q) return true;
-      if (q === 'grátis' || q === 'gratis') return hasChosenNeighborhood && Math.round(getEffectiveDeliveryFee(r, currentNeighborhood) * 100) === 0;
+      if (q === 'grátis' || q === 'gratis') {
+        return hasChosenNeighborhood
+          ? Math.round(getEffectiveDeliveryFee(r, currentNeighborhood) * 100) === 0
+          : Math.round(Number(r.deliveryFee ?? 0) * 100) === 0;
+      }
       const inStore =
         r.name.toLowerCase().includes(q) ||
         r.subtitle.toLowerCase().includes(q) ||
@@ -737,11 +753,24 @@ export default function App() {
     showToast(`Cupom ${code} publicado no Pop-up do app!`);
   };
 
-  const handleAddStoreCoupon = (store: Restaurant, code: string, offText: string) => {
-    const isPercent = offText.includes('%');
-    const numericMatch = offText.match(/\d+/);
-    const numValue = numericMatch ? parseInt(numericMatch[0], 10) : 15;
+  const handleAddStoreCoupon = (
+    store: Restaurant,
+    code: string,
+    offText: string,
+    details?: {
+      type?: 'percent' | 'fixed';
+      value?: number;
+      minOrder?: number;
+      conditionLabel?: string;
+      description?: string;
+    }
+  ) => {
+    const isPercent = details?.type ? details.type === 'percent' : offText.includes('%');
+    const numericMatch = offText.match(/\d+(?:[.,]\d+)?/);
+    const numValue =
+      details?.value ?? (numericMatch ? parseFloat(numericMatch[0].replace(',', '.')) : 15);
     const discountLabel = isPercent ? `${numValue}%` : `R$ ${numValue}`;
+    const minOrder = Math.max(0, details?.minOrder ?? 0);
     const newCoupon: Coupon = {
       id: `sc-${Date.now()}`,
       code,
@@ -750,11 +779,12 @@ export default function App() {
       storeSub: store.city.split(' - ')[0] || store.city,
       discountLabel,
       discountSuffix: 'OFF',
-      conditionLabel: `exclusivo ${store.displayPart1}`,
-      description: `Cupom exclusivo ${code} válido apenas em ${store.name}.`,
+      conditionLabel: details?.conditionLabel || `exclusivo ${store.displayPart1}`,
+      description:
+        details?.description || `Cupom exclusivo ${code} válido apenas em ${store.name}.`,
       type: isPercent ? 'percent' : 'fixed',
       value: numValue,
-      minOrder: 0,
+      minOrder,
       leftBg: '#1F2937',
       accentText: 'text-amber-400',
       emoji: store.icon || '🎟️',
@@ -763,6 +793,19 @@ export default function App() {
     };
     setCoupons((prev) => [newCoupon, ...prev]);
     showToast(`Cupom ${code} criado para ${store.name}!`);
+  };
+
+  const handleUpdateCoupon = (couponId: string, patch: Partial<Coupon>) => {
+    setCoupons((prev) =>
+      prev.map((c) => (c.id === couponId ? { ...c, ...patch } : c))
+    );
+    showToast('Cupom atualizado!');
+  };
+
+  const handleDeleteCoupon = (couponId: string) => {
+    setCoupons((prev) => prev.filter((c) => c.id !== couponId));
+    setActiveCouponId((prev) => (prev === couponId ? null : prev));
+    showToast('Cupom excluído.');
   };
 
   const handleToggleCouponActive = (couponId: string) => {
@@ -956,6 +999,8 @@ export default function App() {
               setStores={setStores}
               coupons={coupons}
               onAddStoreCoupon={handleAddStoreCoupon}
+              onUpdateCoupon={handleUpdateCoupon}
+              onDeleteCoupon={handleDeleteCoupon}
               onToggleCouponActive={handleToggleCouponActive}
               onSyncCustomerOrderStatus={handleSyncCustomerOrderStatus}
               onExitToClient={() => {
@@ -979,6 +1024,8 @@ export default function App() {
           onAddPopupCoupon={handleAddMasterPopupCoupon}
           onToggleCouponActive={handleToggleCouponActive}
           onAddStoreCoupon={handleAddStoreCoupon}
+          onUpdateCoupon={handleUpdateCoupon}
+          onDeleteCoupon={handleDeleteCoupon}
           onSyncCustomerOrderStatus={handleSyncCustomerOrderStatus}
           commissionPct={commissionPct}
           setCommissionPct={setCommissionPct}
@@ -1004,15 +1051,9 @@ export default function App() {
       ) : (
         <div className="saboro-app min-h-dvh bg-[var(--saboro-bg)] text-[var(--saboro-text)] flex flex-col">
 
-      {/* Cabeçalho principal + Pesquisa Saborô */}
+      {/* Cabeçalho principal Saborô (rola com a página para ocultar ao descer) */}
       {activeTab === 'inicio' && (
-        <div
-          className={`sticky top-0 z-30 w-full max-w-[480px] md:max-w-3xl lg:max-w-5xl mx-auto bg-[var(--saboro-bg)]/95 backdrop-blur-md pb-2 transition-all duration-300 ease-out ${
-            headerOcultoAoRolar
-              ? '-translate-y-full opacity-0 pointer-events-none'
-              : 'translate-y-0 opacity-100'
-          }`}
-        >
+        <div className="relative w-full max-w-[480px] md:max-w-3xl lg:max-w-5xl mx-auto">
           <HeaderSaboro
             nomeUsuario={authUser?.displayName?.trim().split(/\s+/)[0] || 'Olá'}
             cidadeAtual={currentNeighborhood.cityState}
@@ -1031,34 +1072,6 @@ export default function App() {
             onAbrirClube={() => setActiveTab('cupons')}
             onAbrirNotificacoes={() => setIsNotificationsOpen(true)}
           />
-
-          {/* Barra de Pesquisa */}
-          <div className="relative z-20 -mt-6 px-4">
-            <div className="relative flex items-center bg-[var(--saboro-surface)] rounded-full shadow-md border border-[var(--saboro-border)] px-4 py-3 focus-within:ring-2 focus-within:ring-[#D92027]/30 transition">
-              <svg className="w-5 h-5 text-[var(--saboro-muted)] mr-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <circle cx="11" cy="11" r="7" />
-                <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
-              </svg>
-              <input
-                type="text"
-                value={homeSearch}
-                onFocus={() => setHeaderOcultoAoRolar(false)}
-                onChange={(e) => setHomeSearch(e.target.value)}
-                placeholder="Qual comida ou restaurante você procura?"
-                className="w-full bg-transparent text-sm text-[var(--saboro-text)] placeholder:text-[var(--saboro-muted)] focus:outline-none font-medium"
-              />
-              {homeSearch && (
-                <button
-                  type="button"
-                  onClick={() => setHomeSearch('')}
-                  aria-label="Limpar busca"
-                  className="text-xs font-bold text-[var(--saboro-muted)] hover:text-[var(--saboro-text)] px-2 py-1"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-          </div>
         </div>
       )}
 
@@ -1067,6 +1080,40 @@ export default function App() {
         {/* ======================== TELA 1: INÍCIO ======================== */}
         {activeTab === 'inicio' && (
           <div>
+            <div ref={searchSentinelRef} aria-hidden="true" className="h-0 w-full" />
+
+            {/* Barra de Pesquisa mantida fixa no topo ao rolar */}
+            <div
+              className={`sticky top-0 z-30 -mt-8 px-4 pb-2 transition-colors duration-200 ${
+                searchPinned
+                  ? 'bg-[var(--saboro-bg)]/95 backdrop-blur-md pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] shadow-xs'
+                  : 'pt-2'
+              }`}
+            >
+              <div className="relative flex items-center bg-[var(--saboro-surface)] rounded-full shadow-md border border-[var(--saboro-border)] px-4 py-3 focus-within:ring-2 focus-within:ring-[#D92027]/30 transition">
+                <svg className="w-5 h-5 text-[var(--saboro-muted)] mr-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <circle cx="11" cy="11" r="7" />
+                  <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
+                </svg>
+                <input
+                  type="text"
+                  value={homeSearch}
+                  onChange={(e) => setHomeSearch(e.target.value)}
+                  placeholder="Qual comida ou restaurante você procura?"
+                  className="w-full bg-transparent text-sm text-[var(--saboro-text)] placeholder:text-[var(--saboro-muted)] focus:outline-none font-medium"
+                />
+                {homeSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setHomeSearch('')}
+                    aria-label="Limpar busca"
+                    className="text-xs font-bold text-[var(--saboro-muted)] hover:text-[var(--saboro-text)] px-2 py-1"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
             {/* Banner de Cupom Ativo */}
             {activeCoupon && (
               <div className="mx-4 mt-2 mb-1 bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-3.5 py-2.5 rounded-2xl shadow-sm flex items-center justify-between gap-2">
