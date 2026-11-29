@@ -550,7 +550,7 @@ export default function App() {
       if (!catMatch) return false;
       if (fomeAgoraAtivo) {
         const tempoMaximo = getEtaMaxMinutes(r.eta);
-        if (!r.isOpen || tempoMaximo === null || tempoMaximo > 25) return false;
+        if (!r.isOpen || tempoMaximo === null || tempoMaximo > 20) return false;
       }
       if (!q) return true;
       const inStore =
@@ -1157,7 +1157,7 @@ export default function App() {
               {fomeAgoraAtivo && (
                 <div className="flex items-center justify-between gap-2 bg-orange-50 border border-orange-200 rounded-xl px-3 py-2 mb-2">
                   <span className="text-xs font-extrabold text-[#EA580C]">
-                    ⚡ Mostrando lojas abertas com entrega em até 25 min
+                    ⚡ Mostrando lojas abertas com entrega em até 20 min
                   </span>
                   <button
                     type="button"
