@@ -25,7 +25,6 @@ interface AdminMasterPanelProps {
   commissionPct: number;
   setCommissionPct: React.Dispatch<React.SetStateAction<number>>;
   activeCities: string[];
-  setActiveCities: React.Dispatch<React.SetStateAction<string[]>>;
   authUser: User | null;
   onSignInGoogle: () => void;
   onSignOutGoogle: () => void;
@@ -67,7 +66,6 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
   commissionPct,
   setCommissionPct,
   activeCities,
-  setActiveCities,
   authUser,
   onSignInGoogle,
   onSignOutGoogle,
@@ -92,8 +90,6 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
       setSelectedStoreId(initialStoreId);
     }
   }, [initialStoreId, stores]);
-  const [newCityName, setNewCityName] = useState('');
-
   // Form States (Master Pop-up Coupon)
   const [mcCode, setMcCode] = useState('');
   const [mcStore, setMcStore] = useState('');
@@ -692,44 +688,6 @@ export const AdminMasterPanel: React.FC<AdminMasterPanelProps> = ({
                     onChange={(e) => setCommissionPct(Math.max(0, Math.min(50, Number(e.target.value) || 0)))}
                     className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-extrabold tabular-nums focus:outline-none focus:border-[#D92027]"
                   />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-600 mb-2">
-                    Cidades Ativas
-                  </label>
-                  <div className="flex flex-wrap gap-2 mb-3">
-                    {activeCities.map((city) => (
-                      <span
-                        key={city}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold"
-                      >
-                        {city}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={newCityName}
-                      onChange={(e) => setNewCityName(e.target.value)}
-                      placeholder="Nova cidade (ex: Carolina - MA)"
-                      className="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs font-semibold focus:outline-none focus:border-[#D92027]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!newCityName.trim()) return;
-                        setActiveCities((prev) =>
-                          prev.includes(newCityName.trim()) ? prev : [...prev, newCityName.trim()]
-                        );
-                        setNewCityName('');
-                        onToast('Cidade adicionada!');
-                      }}
-                      className="min-h-[40px] px-3.5 py-2 rounded-xl bg-neutral-900 text-white text-xs font-extrabold"
-                    >
-                      + Adicionar
-                    </button>
-                  </div>
                 </div>
               </div>
             </section>
