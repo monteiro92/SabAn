@@ -6,6 +6,8 @@ O checkout PIX usa o backend Express (server.js) e nunca concede créditos a par
 
 - Instale as dependências atualizadas com `npm install` (o backend usa `firebase-admin`).
 - Faça o deploy do servidor Node/Express; não publique apenas a pasta estática `dist`, pois as rotas `/api/asaas-*` precisam estar ativas.
+- Publique também `firestore.rules` e `storage.rules` no projeto Firebase. As regras do Firestore liberam somente leitura pública do espelho não sensível `order_tracking` e dos cards `destaques_ativos`; gravações financeiras continuam exclusivas do backend Admin.
+- Para o Modo Demo, habilite o provedor **Anônimo** em Firebase Authentication → Sign-in method. O login E-mail/Senha e o cadastro de restaurantes permanecem no mesmo fluxo.
 - Configure as regras de Storage de `storage.rules` no Firebase Storage.
 
 ## Segredos do servidor
