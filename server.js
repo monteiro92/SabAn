@@ -189,7 +189,7 @@ app.post('/api/asaas-simulate-paid', requireUser, async (req, res) => {
         transaction.set(highlightRef, { lojaId: req.user.uid, lojaNome: storeName, cidade: city, descontoTexto: discount, bannerUrl: safeBanner, icone: '🔥', ativo: true, expiraEm: expiryIso, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       } else if (plan.type === 'selo') {
         const expiryIso = new Date(Date.now() + Number(plan.durationDays || 30) * 24 * 60 * 60 * 1000).toISOString();
-        transaction.set(storeRef, { seloVerificado: true, seloVerificadoAte: expiryIso, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        transaction.set(storeRef, { seloVerificado: true, seloAte: expiryIso, seloQualidade: 'Super Experiência', emDestaque: true, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       } else {
         transaction.set(storeRef, { saldoCupons: FieldValue.increment(Number(plan.quantity || 0)), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       }
@@ -265,7 +265,9 @@ app.post('/api/asaas-webhook', async (req, res) => {
         const expiryIso = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
         transaction.update(storeRef, {
           seloVerificado: true,
-          seloVerificadoAte: expiryIso,
+          seloAte: expiryIso,
+          seloQualidade: 'Super Experiência',
+          emDestaque: true,
           updatedAt: FieldValue.serverTimestamp(),
         });
       } else if (paymentData.tipo === 'cupom') {
