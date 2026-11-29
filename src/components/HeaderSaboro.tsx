@@ -99,14 +99,14 @@ export function HeaderSaboro({
             onClick={onAbrirClube}
             className="flex h-11 w-11 items-center justify-center rounded-full border border-orange-500/30 bg-[#2B2118] transition hover:bg-[#382A1E] active:scale-95"
           >
-            <Crown className="h-5 w-5 text-[#F97316]" />
+            <Crown className="h-5 w-5 text-[var(--saboro-yellow)]" />
           </button>
 
           <button
             type="button"
             aria-label={notificacoesNaoLidas > 0 ? `Notificações, ${notificacoesNaoLidas} não lidas` : 'Notificações'}
             onClick={onAbrirNotificacoes}
-            className="relative flex h-11 w-11 items-center justify-center rounded-full bg-[#26221E] transition hover:bg-[#322D28] active:scale-95"
+            className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <Bell className="h-5 w-5 text-white" />
             {notificacoesNaoLidas > 0 && (
