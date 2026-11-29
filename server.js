@@ -49,6 +49,7 @@ const BOOST_PLANS = {
   destaque_7d: { type: 'destaque', title: 'Destaque Restaurante por 7 dias', value: 29.9 },
   cupom_10: { type: 'cupom', title: 'Pacote 10 Cupons', value: 19.9, quantity: 10 },
   cupom_30: { type: 'cupom', title: 'Pacote 30 Cupons', value: 44.9, quantity: 30 },
+  selo_verificado_30d: { type: 'selo', title: 'Selo Loja Verificada por 30 dias', value: 24.9, durationDays: 30 },
 };
 
 async function requireUser(req, res, next) {
@@ -186,6 +187,9 @@ app.post('/api/asaas-simulate-paid', requireUser, async (req, res) => {
         const highlightRef = adminDb.collection('destaques_ativos').doc(req.user.uid);
         transaction.set(storeRef, { nome: storeName, cidade: city, emDestaque: true, destaqueAte: expiryIso, bannerUrl: safeBanner, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
         transaction.set(highlightRef, { lojaId: req.user.uid, lojaNome: storeName, cidade: city, descontoTexto: discount, bannerUrl: safeBanner, icone: '🔥', ativo: true, expiraEm: expiryIso, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      } else if (plan.type === 'selo') {
+        const expiryIso = new Date(Date.now() + Number(plan.durationDays || 30) * 24 * 60 * 60 * 1000).toISOString();
+        transaction.set(storeRef, { seloVerificado: true, seloVerificadoAte: expiryIso, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       } else {
         transaction.set(storeRef, { saldoCupons: FieldValue.increment(Number(plan.quantity || 0)), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       }
@@ -257,6 +261,13 @@ app.post('/api/asaas-webhook', async (req, res) => {
           expiraEm: expiryIso,
           updatedAt: FieldValue.serverTimestamp(),
         }, { merge: true });
+      } else if (paymentData.tipo === 'selo') {
+        const expiryIso = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+        transaction.update(storeRef, {
+          seloVerificado: true,
+          seloVerificadoAte: expiryIso,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
       } else if (paymentData.tipo === 'cupom') {
         transaction.update(storeRef, {
           saldoCupons: FieldValue.increment(Number(paymentData.quantidade || 0)),
