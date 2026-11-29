@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, Cloud, MessageCircle, MapPin, Monitor, Moon, ReceiptText, ShieldCheck, Sun, Ticket } from 'lucide-react';
+import { ChevronRight, Cloud, MessageCircle, MapPin, Monitor, Moon, ReceiptText, ShieldCheck, ShoppingBag, Sun, Ticket } from 'lucide-react';
 import { useCidadesAtendidas } from './hooks/useCidadesAtendidas';
 import type { User } from 'firebase/auth';
 import { AdminMasterPanel } from './components/AdminMasterPanel';
@@ -244,6 +244,8 @@ export default function App() {
       return null;
     }
   });
+
+  const [ordersView, setOrdersView] = useState<'active' | 'previous'>('active');
 
   const [cart, setCart] = useState<CartState>(() => {
     try {
@@ -686,7 +688,9 @@ export default function App() {
   );
 
   const unreadNotifCount = notifications.filter((n) => n.unread).length;
-  const activeOrdersCount = orders.filter((o) => o.status !== 'entregue').length;
+  const activeOrdersCount = orders.filter((o) => o.status !== 'entregue' && o.status !== 'recusado').length;
+  const activeCustomerOrders = orders.filter((order) => order.status !== 'entregue' && order.status !== 'recusado');
+  const previousCustomerOrders = orders.filter((order) => order.status === 'entregue' || order.status === 'recusado');
   const cartQty = cart.items.reduce((sum, i) => sum + i.qty, 0);
   const cartSubtotal = cart.items.reduce((sum, i) => sum + i.price * i.qty, 0);
 
@@ -1203,7 +1207,7 @@ export default function App() {
       )}
 
       {/* Área Principal de Conteúdo */}
-      <main className="flex-1 w-full max-w-[480px] md:max-w-3xl lg:max-w-5xl mx-auto pb-[calc(245px+env(safe-area-inset-bottom,0px))]">
+      <main className="flex-1 w-full max-w-[480px] md:max-w-3xl lg:max-w-5xl mx-auto pb-[calc(110px+env(safe-area-inset-bottom,0px))]">
         {/* ======================== TELA 1: INÍCIO ======================== */}
         {activeTab === 'inicio' && (
           <div>
@@ -1607,130 +1611,117 @@ export default function App() {
 
         {/* ======================== TELA 4: PEDIDOS ======================== */}
         {activeTab === 'pedidos' && (
-          <div className="px-4 pt-4">
-            <div className="flex items-center justify-between gap-2 mb-1">
-              <h1 className="text-2xl font-extrabold text-[var(--saboro-text)]">Meus Pedidos</h1>
-              {cartQty > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setIsCheckoutOpen(true)}
-                  className="px-3.5 py-2 rounded-full bg-[var(--saboro-red)] text-white text-xs font-extrabold shadow-sm active:scale-95 transition tabular-nums shrink-0"
-                >
-                  🛍️ Abrir Sacola ({cartQty})
-                </button>
-              )}
-            </div>
+          <div className={`px-4 pt-4 ${cartQty === 0 && orders.length === 0 ? 'min-h-[calc(100dvh-170px-env(safe-area-inset-bottom,0px))] flex flex-col' : ''}`}>
+            <h1 className="text-2xl font-extrabold text-[var(--saboro-text)] mb-1">Meus Pedidos</h1>
             <p className="text-xs text-[var(--saboro-muted)] font-medium mb-4">
-              Acompanhe seus pedidos enviados pelo WhatsApp em tempo real
+              Seus pedidos enviados pelo WhatsApp ficam aqui
             </p>
 
+            {cartQty > 0 && (
+              <section aria-label="Sacola em andamento" className="mb-5 rounded-3xl border-2 border-[var(--saboro-red)] bg-[var(--saboro-surface)] p-4 shadow-sm">
+                <div className="flex items-center gap-2 mb-3">
+                  <ShoppingBag className="h-5 w-5 text-[var(--saboro-red)]" aria-hidden="true" />
+                  <h2 className="text-base font-extrabold text-[var(--saboro-text)]">Sacola em andamento</h2>
+                  <span className="ml-auto rounded-full bg-red-50 dark:bg-red-950/45 px-2.5 py-1 text-[10px] font-extrabold text-[var(--saboro-red)]">{cartQty} {cartQty === 1 ? 'item' : 'itens'}</span>
+                </div>
+                <p className="text-sm font-bold text-[var(--saboro-text)]">{stores.find((store) => store.id === cart.restaurantId)?.name || 'Loja'}</p>
+                <div className="mt-2 space-y-1">
+                  {cart.items.map((item) => (
+                    <p key={item.id} className="text-xs text-[var(--saboro-muted)]">{item.qty}x {item.name}</p>
+                  ))}
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--saboro-border)] pt-3">
+                  <span className="text-xs text-[var(--saboro-muted)]">Subtotal</span>
+                  <strong className="text-sm tabular-nums text-[var(--saboro-text)]">{formatBRL(cartSubtotal)}</strong>
+                </div>
+                <button type="button" onClick={() => setIsCheckoutOpen(true)} className="mt-3 min-h-[48px] w-full rounded-2xl bg-[var(--saboro-red)] px-4 py-3 text-sm font-extrabold text-white transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)]">
+                  Finalizar pedido
+                </button>
+              </section>
+            )}
+
             {orders.length === 0 ? (
-              <div className="bg-[var(--saboro-surface)] rounded-3xl p-8 text-center border border-[var(--saboro-border)]">
-                <p className="text-sm font-extrabold text-[var(--saboro-text)]">Nenhum pedido ainda</p>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('inicio')}
-                  className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--saboro-red)] px-5 py-2.5 text-sm font-extrabold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)]"
-                >
+              <div className={`flex flex-col items-center justify-center rounded-3xl border border-[var(--saboro-border)] bg-[var(--saboro-surface)] px-6 text-center ${cartQty > 0 ? 'py-6' : 'my-auto min-h-[300px] flex-1'}`}>
+                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-[var(--saboro-red)] dark:bg-red-950/45">
+                  <ReceiptText className="h-8 w-8" strokeWidth={1.7} aria-hidden="true" />
+                </div>
+                <h2 className="text-base font-extrabold text-[var(--saboro-text)]">Nenhum pedido ainda</h2>
+                <p className="mt-2 max-w-[260px] text-sm leading-relaxed text-[var(--saboro-muted)]">Quando você enviar um pedido pelo WhatsApp, ele aparece aqui.</p>
+                <button type="button" onClick={() => setActiveTab('inicio')} className="mt-5 inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[var(--saboro-red)] px-6 py-3 text-sm font-extrabold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)]">
                   Ver lojas
                 </button>
               </div>
             ) : (
-              <div className="space-y-3.5">
-                {orders.map((order) => {
-                  const statusLabels: Record<OrderStatus, string> = {
-                    recebido: 'Pedido recebido',
-                    preparo: 'PIX Confirmado • Em preparo',
-                    entrega: 'Saiu para entrega',
-                    entregue: 'Pedido entregue',
-                    recusado: 'Pedido recusado',
-                  };
-                  const steps: OrderStatus[] = ['recebido', 'preparo', 'entrega', 'entregue'];
-                  const isRefused = order.status === 'recusado';
-                  const currentStepIdx = isRefused ? -1 : steps.indexOf(order.status);
-
-                  return (
-                    <div
-                      key={order.id}
-                      className="bg-[var(--saboro-surface)] rounded-3xl p-4 shadow-sm border border-[var(--saboro-border)]"
-                    >
-                      <div className="flex items-start justify-between gap-2 pb-3 border-b border-[var(--saboro-border)]">
-                        <div className="min-w-0">
-                          <p className="text-sm font-extrabold text-[var(--saboro-text)] truncate">
-                            {order.restaurantName}
-                          </p>
-                          <p className="text-[11px] text-[var(--saboro-muted)] font-medium tabular-nums">
-                            Pedido #{order.id} · {order.createdAt}
-                          </p>
-                        </div>
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold whitespace-nowrap shrink-0 ${
-                            isRefused
-                              ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
-                              : order.status === 'entregue'
-                                ? 'bg-[var(--saboro-surface-alt)] text-[var(--saboro-muted)]'
-                                : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
-                          }`}
-                        >
-                          {statusLabels[order.status]}
-                        </span>
-                      </div>
-
-                      {/* Barra de Progresso */}
-                      {!isRefused && (
-                        <div className="grid grid-cols-4 gap-1.5 my-3">
-                          {steps.map((step, i) => (
-                            <div
-                              key={step}
-                              className={`h-1.5 rounded-full transition-colors ${
-                                i <= currentStepIdx ? 'bg-[var(--saboro-red)]' : 'bg-[var(--saboro-border)]'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="space-y-1 text-xs text-[var(--saboro-text)]">
-                        {order.items.map((it) => (
-                          <p key={it.id} className="font-semibold tabular-nums">
-                            {it.qty}x {it.name}
-                          </p>
-                        ))}
-                      </div>
-
-                      <div className="mt-3 pt-3 border-t border-[var(--saboro-border)] flex items-center justify-between gap-2 flex-wrap">
-                        <div className="text-xs tabular-nums">
-                          <span className="text-[var(--saboro-muted)]">Total: </span>
-                          <span className="font-extrabold text-[var(--saboro-text)]">
-                            {formatBRL(order.total)}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenTrackOrder(order.id)}
-                            className="px-3 py-1.5 rounded-xl bg-orange-50 dark:bg-orange-950/45 hover:bg-orange-100 dark:hover:bg-orange-950/70 text-[#EA580C] dark:text-orange-300 text-[11px] font-extrabold transition"
-                          >
-                            📍 Acompanhar
-                          </button>
-                          <a
-                            href={order.whatsappUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-3 py-1.5 rounded-xl bg-[#25D366] text-white text-[11px] font-extrabold"
-                          >
-                            WhatsApp
-                          </a>
-                        </div>
-                      </div>
+              <>
+                <div role="tablist" aria-label="Categorias de pedidos" className="mb-4 grid grid-cols-2 rounded-2xl border border-[var(--saboro-border)] bg-[var(--saboro-surface-alt)] p-1">
+                  <button type="button" role="tab" aria-selected={ordersView === 'active'} onClick={() => setOrdersView('active')} className={`min-h-[44px] rounded-xl px-2 text-xs font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)] ${ordersView === 'active' ? 'bg-[var(--saboro-surface)] text-[var(--saboro-red)] shadow-sm' : 'text-[var(--saboro-muted)]'}`}>
+                    Em andamento ({activeCustomerOrders.length})
+                  </button>
+                  <button type="button" role="tab" aria-selected={ordersView === 'previous'} onClick={() => setOrdersView('previous')} className={`min-h-[44px] rounded-xl px-2 text-xs font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)] ${ordersView === 'previous' ? 'bg-[var(--saboro-surface)] text-[var(--saboro-red)] shadow-sm' : 'text-[var(--saboro-muted)]'}`}>
+                    Anteriores ({previousCustomerOrders.length})
+                  </button>
+                </div>
+                <div role="tabpanel" className="space-y-3.5">
+                  {(ordersView === 'active' ? activeCustomerOrders : previousCustomerOrders).length === 0 ? (
+                    <div className="rounded-2xl border border-[var(--saboro-border)] bg-[var(--saboro-surface)] p-5 text-center text-sm text-[var(--saboro-muted)]">
+                      {ordersView === 'active' ? 'Nenhum pedido em andamento.' : 'Nenhum pedido anterior.'}
                     </div>
-                  );
-                })}
-              </div>
+                  ) : (
+                    (ordersView === 'active' ? activeCustomerOrders : previousCustomerOrders).map((order) => {
+                      const store = stores.find((item) => item.id === order.restaurantId);
+                      const previous = order.status === 'entregue' || order.status === 'recusado';
+                      const statusLabel = order.status === 'entregue' ? 'Entregue' : order.status === 'recusado' ? 'Recusado' : 'Enviado ao WhatsApp';
+                      const phone = (store?.whatsappNumber || '').replace(/\D/g, '');
+                      const waUrl = phone ? `https://wa.me/${phone.startsWith('55') ? phone : `55${phone}`}?text=${encodeURIComponent(`Olá! Gostaria de falar sobre meu pedido #${order.id}.`)}` : '';
+                      return (
+                        <article key={order.id} className="rounded-3xl border border-[var(--saboro-border)] bg-[var(--saboro-surface)] p-4 shadow-sm">
+                          <div className="flex items-start justify-between gap-3 border-b border-[var(--saboro-border)] pb-3">
+                            <div className="min-w-0">
+                              <h3 className="truncate text-sm font-extrabold text-[var(--saboro-text)]">{order.restaurantName}</h3>
+                              <p className="mt-1 text-[11px] text-[var(--saboro-muted)]">Pedido #{order.id} · {order.createdAt}</p>
+                            </div>
+                            <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold ${order.status === 'entregue' ? 'bg-[var(--saboro-surface-alt)] text-[var(--saboro-muted)]' : order.status === 'recusado' ? 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'}`}>{statusLabel}</span>
+                          </div>
+                          <div className="mt-3 space-y-1">
+                            {order.items.map((item) => <p key={item.id} className="text-xs font-medium text-[var(--saboro-text)]">{item.qty}x {item.name}</p>)}
+                          </div>
+                          <div className="mt-3 flex items-center justify-between border-t border-[var(--saboro-border)] pt-3">
+                            <span className="text-xs text-[var(--saboro-muted)]">Total</span>
+                            <strong className="text-sm tabular-nums text-[var(--saboro-text)]">{formatBRL(order.total)}</strong>
+                          </div>
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            {previous ? (
+                              <button type="button" onClick={() => {
+                                const availableItems = order.items.flatMap((orderedItem) => {
+                                  const menuItem = store?.menu.find((candidate) => candidate.id === orderedItem.id && candidate.available !== false);
+                                  return menuItem ? [{ id: menuItem.id, name: menuItem.name, description: menuItem.description, price: menuItem.price, qty: orderedItem.qty }] : [];
+                                });
+                                const missing = order.items.filter((orderedItem) => !store?.menu.some((candidate) => candidate.id === orderedItem.id && candidate.available !== false));
+                                if (availableItems.length) {
+                                  setCart({ restaurantId: order.restaurantId, items: availableItems });
+                                  showToast(missing.length ? `${missing.length} item(ns) indisponível(is); os demais foram para a sacola.` : 'Itens adicionados novamente à sacola.');
+                                } else {
+                                  showToast('Nenhum item deste pedido está disponível no momento.');
+                                }
+                              }} className="min-h-[44px] rounded-xl bg-[var(--saboro-red)] px-4 py-2 text-xs font-extrabold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)]">
+                                Pedir de novo
+                              </button>
+                            ) : (
+                              <>
+                                {waUrl && <a href={waUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--saboro-green)] px-4 py-2 text-xs font-extrabold text-white"><MessageCircle className="h-4 w-4" aria-hidden="true" />Falar com a loja</a>}
+                                <button type="button" onClick={() => handleOpenTrackOrder(order.id)} className="min-h-[44px] rounded-xl border border-[var(--saboro-border)] px-4 py-2 text-xs font-extrabold text-[var(--saboro-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)]">Ver detalhes</button>
+                              </>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })
+                  )}
+                </div>
+              </>
             )}
           </div>
         )}
-
         {/* ======================== TELA 5: PERFIL ======================== */}
         {activeTab === 'perfil' && (
           <div className="px-4 pb-8 pt-4">
@@ -1992,77 +1983,6 @@ export default function App() {
             });
           }}
         />
-      )}
-
-      {/* Botão Flutuante Circular 'Ver Sacola & Comprar' */}
-      {cartQty > 0 && !isCheckoutOpen && (
-        <div className="fixed bottom-[calc(92px+env(safe-area-inset-bottom,0px))] md:bottom-[calc(104px+env(safe-area-inset-bottom,0px))] right-4 z-[45]">
-          <button
-            type="button"
-            onClick={handleVerSacolaClick}
-            title={`Ver Sacola & Comprar (${cartQty} ${cartQty === 1 ? 'item' : 'itens'} · ${formatBRL(cartSubtotal)})`}
-            aria-label={`Ver Sacola e Comprar, ${cartQty} ${cartQty === 1 ? 'item' : 'itens'}, total ${formatBRL(cartSubtotal)}`}
-            className={`relative w-[54px] h-[54px] rounded-full border-2 border-[var(--saboro-surface)] shadow-lg flex items-center justify-center active:scale-90 transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-yellow)] ${
-              cartClickPhase === 'cart'
-                ? 'bg-[#FFC700] text-[#1A1412] scale-95 shadow-[0_8px_24px_rgba(255,199,0,0.45)]'
-                : cartClickPhase === 'done'
-                ? 'bg-[#63B334] text-white scale-105 shadow-[0_8px_24px_rgba(99,179,52,0.45)]'
-                : 'bg-[var(--saboro-red)] text-white hover:brightness-105'
-            }`}
-          >
-            <span className="w-full h-full rounded-full overflow-hidden flex items-center justify-center">
-              {cartClickPhase === 'cart' ? (
-                <svg
-                  viewBox="0 0 40 28"
-                  className="w-7 h-5 shrink-0 animate-cart-speed-zoom"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <rect x="2" y="7" width="8" height="2.4" rx="1.2" />
-                  <rect x="0" y="12" width="11" height="2.4" rx="1.2" />
-                  <rect x="4" y="17" width="7" height="2.4" rx="1.2" />
-                  <path d="M12 4h3.5l1.4 4h18.4a1.5 1.5 0 011.45 1.88l-2 7.6A2 2 0 0132.82 19H18.4a2 2 0 01-1.93-1.48L13.3 6.5H12a1.25 1.25 0 110-2.5z" />
-                  <circle cx="19.5" cy="23.5" r="2.6" />
-                  <circle cx="30.5" cy="23.5" r="2.6" />
-                </svg>
-              ) : cartClickPhase === 'done' ? (
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-6 h-6 text-white animate-check-circle-pop"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3.2"
-                  aria-hidden="true"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-              ) : (
-                <svg
-                  className="w-6 h-6 text-white"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M3 4h2l2.4 10.2a1.5 1.5 0 001.46 1.15h8.88a1.5 1.5 0 001.45-1.12L21 7H6.2"
-                  />
-                  <circle cx="9.5" cy="19.5" r="1.5" fill="currentColor" stroke="none" />
-                  <circle cx="17.5" cy="19.5" r="1.5" fill="currentColor" stroke="none" />
-                </svg>
-              )}
-            </span>
-
-            {cartClickPhase === 'idle' && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--saboro-yellow)] px-1 text-[11px] font-extrabold text-[#241B19] shadow-sm border border-[var(--saboro-surface)] tabular-nums">
-                {cartQty > 99 ? '99+' : cartQty}
-              </span>
-            )}
-          </button>
-        </div>
       )}
 
       {/* Barra de Navegação Inferior Fixa */}
