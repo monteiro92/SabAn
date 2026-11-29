@@ -61,7 +61,7 @@ const STORAGE_KEYS = {
 };
 
 function getEtaMaxMinutes(eta: string): number | null {
-  const numbers = eta.match(/\\d+/g)?.map(Number) ?? [];
+  const numbers = String(eta || '').match(/\d+/g)?.map(Number) ?? [];
   if (numbers.length === 0) return null;
   return numbers.length > 1 ? Math.max(...numbers) : numbers[0];
 }
@@ -549,7 +549,7 @@ export default function App() {
       if (!catMatch) return false;
       if (fomeAgoraAtivo) {
         const tempoMaximo = getEtaMaxMinutes(r.eta);
-        if (!r.isOpen || tempoMaximo === null || tempoMaximo > 20) return false;
+        if (!r.isOpen || tempoMaximo === null || tempoMaximo > 25) return false;
       }
       if (!q) return true;
       const inStore =
@@ -1195,8 +1195,22 @@ export default function App() {
               </div>
             </div>
 
-            {/* Seção: Restaurantes em destaque */}
+            {/* Seção: Lojas */}
             <div ref={lojasSectionRef} className="px-4 mt-5 scroll-mt-4">
+              {fomeAgoraAtivo && (
+                <div className="flex items-center justify-between gap-2 bg-orange-50 border border-orange-200 rounded-xl px-3 py-2 mb-2">
+                  <span className="text-xs font-extrabold text-[#EA580C]">
+                    ⚡ Mostrando lojas abertas com entrega em até 25 min
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setFomeAgoraAtivo(false)}
+                    className="shrink-0 text-[11px] font-bold text-gray-500 underline"
+                  >
+                    Limpar
+                  </button>
+                </div>
+              }
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-[19px] font-extrabold text-gray-950 tracking-tight">
                   Restaurantes em destaque
