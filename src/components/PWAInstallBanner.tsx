@@ -25,26 +25,26 @@ export const PWAInstallMenuRow: React.FC<{ onToast: (msg: string) => void }> = (
       <button
         type="button"
         onClick={handleInstallClick}
-        className="w-full px-5 py-4 flex items-center justify-between text-left bg-[#FFF6E3]/65 hover:bg-[#FFF6E3] dark:bg-amber-950/30 dark:hover:bg-amber-950/45 transition"
+        className="flex min-h-[68px] w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-[var(--saboro-surface-alt)] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--saboro-red)]"
       >
         <div className="flex items-center gap-3 min-w-0">
           <img
             src="/pwa-192x192.png"
             alt="Ícone Saborô."
-            className="w-9 h-9 rounded-xl shadow-xs shrink-0 border border-amber-200/70 dark:border-amber-700/50"
+            className="h-10 w-10 shrink-0 rounded-xl border border-[var(--saboro-border)] shadow-sm"
           />
           <div className="min-w-0">
             <p className="text-sm font-extrabold text-[var(--saboro-red)]">
               Instalar App Saborô.
             </p>
-            <p className="text-xs text-[var(--saboro-muted)] truncate">
+            <p className="mt-0.5 text-xs leading-relaxed text-[var(--saboro-muted)] whitespace-normal">
               {isInstallable
                 ? 'Adicionar atalho direto na tela inicial'
                 : 'Adicionar à Tela de Início (iOS e Android)'}
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-[var(--saboro-red)] text-white text-[10px] font-extrabold shrink-0">
+        <span className="flex min-h-[44px] shrink-0 items-center rounded-full bg-[var(--saboro-red)] px-3 py-2 text-[10px] font-extrabold text-white">
           Instalar
         </span>
       </button>
@@ -59,7 +59,7 @@ export const PWAInstallMenuRow: React.FC<{ onToast: (msg: string) => void }> = (
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="sheet-slide-up w-full max-w-[440px] bg-[var(--saboro-surface)] text-[var(--saboro-text)] border-t md:border border-[var(--saboro-border)] rounded-t-3xl md:rounded-3xl p-5 shadow-2xl space-y-4"
+            className="sheet-slide-up w-full max-w-[440px] space-y-4 rounded-t-3xl border border-[var(--saboro-border)] bg-[var(--saboro-surface)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] text-[var(--saboro-text)] shadow-2xl md:rounded-3xl"
           >
             <div className="w-10 h-1.5 bg-[var(--saboro-border)] rounded-full mx-auto md:hidden" />
 
@@ -67,11 +67,11 @@ export const PWAInstallMenuRow: React.FC<{ onToast: (msg: string) => void }> = (
               <img
                 src="/pwa-192x192.png"
                 alt="Ícone Saborô."
-                className="w-14 h-14 rounded-2xl shadow-sm border border-amber-200/80 dark:border-amber-700/50 shrink-0"
+                className="h-14 w-14 shrink-0 rounded-2xl border border-[var(--saboro-border)] shadow-sm"
               />
               <div>
                 <h3 className="text-lg font-extrabold text-[var(--saboro-text)] leading-tight">
-                  Instalar Saborô<span className="text-[#FFB52E]">.</span>
+                  Instalar Saborô<span className="text-[var(--saboro-red)]">.</span>
                 </h3>
                 <p className="text-xs text-[var(--saboro-muted)] mt-0.5">
                   Acesse em tela cheia com ícone oficial na tela inicial
@@ -80,7 +80,7 @@ export const PWAInstallMenuRow: React.FC<{ onToast: (msg: string) => void }> = (
             </div>
 
             {isIOS ? (
-              <ol className="space-y-2.5 bg-[#FFF6E3]/60 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 rounded-2xl p-3.5 text-xs text-[var(--saboro-text)]">
+              <ol className="space-y-2.5 rounded-2xl border border-[var(--saboro-border)] bg-[var(--saboro-surface-alt)] p-3.5 text-xs text-[var(--saboro-text)]">
                 <li className="font-semibold">
                   1. Toque no ícone de <strong>Compartilhar</strong> na barra do Safari.
                 </li>
