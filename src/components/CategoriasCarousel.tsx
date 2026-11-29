@@ -15,7 +15,7 @@ const CATEGORIAS_ATUAIS: Categoria[] = [
     categoria: 'Todos',
     nome: 'Todos',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/869/869636.png',
-    bgCard: 'bg-[#EFECE6]',
+    bgCard: 'bg-[var(--saboro-placeholder)]',
   },
 
   {
@@ -23,28 +23,28 @@ const CATEGORIAS_ATUAIS: Categoria[] = [
     categoria: 'Lanches',
     nome: 'Lanches',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/3075/3075977.png',
-    bgCard: 'bg-[#EFECE6]',
+    bgCard: 'bg-[var(--saboro-placeholder)]',
   },
   {
     id: 'pizzas',
     categoria: 'Pizzas',
     nome: 'Pizzas',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/3595/3595458.png',
-    bgCard: 'bg-[#EFECE6]',
+    bgCard: 'bg-[var(--saboro-placeholder)]',
   },
   {
     id: 'restaurantes',
     categoria: 'Restaurantes',
     nome: 'Restaurantes',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/3480/3480618.png',
-    bgCard: 'bg-[#EFECE6]',
+    bgCard: 'bg-[var(--saboro-placeholder)]',
   },
   {
     id: 'bebidas',
     categoria: 'Bebidas',
     nome: 'Bebidas',
     iconeUrl: 'https://cdn-icons-png.flaticon.com/512/2405/2405479.png',
-    bgCard: 'bg-[#EFECE6]',
+    bgCard: 'bg-[var(--saboro-placeholder)]',
   },
 ];
 
@@ -91,7 +91,7 @@ export function CategoriasCarousel({
                 className={`mt-1.5 text-[11px] leading-tight text-center ${
                   selecionada
                     ? 'font-extrabold text-[var(--saboro-red)]'
-                    : 'font-semibold text-gray-800'
+                    : 'font-semibold text-[var(--saboro-text)]'
                 }`}
               >
                 {cat.nome}

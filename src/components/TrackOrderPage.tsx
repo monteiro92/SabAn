@@ -82,8 +82,8 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({
 
   if (carregando) {
     return (
-      <div className="min-h-dvh bg-[#FAF8F5] flex items-center justify-center p-6">
-        <p className="text-gray-500 font-medium animate-pulse">
+      <div className="min-h-dvh bg-[var(--saboro-bg)] text-[var(--saboro-text)] flex items-center justify-center p-6">
+        <p className="text-[var(--saboro-muted)] font-medium animate-pulse">
           Carregando status do pedido...
         </p>
       </div>
@@ -92,20 +92,20 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({
 
   if (!pedido) {
     return (
-      <div className="min-h-dvh bg-[#FAF8F5] flex items-center justify-center p-6 text-center">
-        <div className="bg-white p-6 rounded-2xl shadow-sm max-w-sm w-full space-y-4">
+      <div className="min-h-dvh bg-[var(--saboro-bg)] text-[var(--saboro-text)] flex items-center justify-center p-6 text-center">
+        <div className="bg-[var(--saboro-surface)] border border-[var(--saboro-border)] p-6 rounded-2xl shadow-sm max-w-sm w-full space-y-4">
           <div>
-            <h2 className="font-bold text-lg text-gray-900">
+            <h2 className="font-bold text-lg text-[var(--saboro-text)]">
               Pedido não encontrado
             </h2>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-[var(--saboro-muted)] mt-1">
               Verifique o link enviado pelo restaurante.
             </p>
           </div>
           <button
             type="button"
             onClick={onBackToApp}
-            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#D92027] text-white text-sm font-bold transition active:scale-95"
+            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[var(--saboro-red)] text-white text-sm font-bold transition active:scale-95"
           >
             Voltar ao Saborô.
           </button>
@@ -159,29 +159,29 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({
     : '';
 
   return (
-    <div className="min-h-dvh bg-[#FAF8F5] pb-10">
+    <div className="min-h-dvh bg-[var(--saboro-bg)] text-[var(--saboro-text)] pb-10">
       {/* Topo Saborô */}
-      <header className="bg-white border-b border-gray-100 px-4 py-4 sticky top-0 z-10">
+      <header className="bg-[var(--saboro-surface)] border-b border-[var(--saboro-border)] px-4 py-4 sticky top-0 z-10">
         <div className="max-w-md mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={onBackToApp}
               aria-label="Voltar ao Saborô"
-              className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-800 flex items-center justify-center shrink-0 transition active:scale-95"
+              className="w-9 h-9 rounded-full bg-[var(--saboro-surface-alt)] hover:brightness-95 text-[var(--saboro-text)] flex items-center justify-center shrink-0 transition active:scale-95"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div className="min-w-0">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#D92027]">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--saboro-red)]">
                 Saborô<span className="text-[#FFB52E]">.</span>
               </span>
-              <h1 className="font-bold text-gray-900 text-lg leading-tight truncate">
+              <h1 className="font-bold text-[var(--saboro-text)] text-lg leading-tight truncate">
                 {pedido.lojaNome || 'Acompanhar Pedido'}
               </h1>
             </div>
           </div>
-          <span className="bg-orange-50 text-[#EA580C] font-bold text-sm px-3 py-1 rounded-full shrink-0 tabular-nums">
+          <span className="bg-orange-50 dark:bg-orange-950/45 text-[#EA580C] dark:text-orange-300 font-bold text-sm px-3 py-1 rounded-full shrink-0 tabular-nums">
             #{cleanCodigo}
           </span>
         </div>
@@ -189,13 +189,13 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({
 
       <main className="max-w-md mx-auto px-4 pt-5 space-y-4">
         {/* Card de Status em Tempo Real */}
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
-          <h2 className="font-bold text-gray-900 text-base mb-4">
+        <div className="bg-[var(--saboro-surface)] rounded-2xl p-5 shadow-sm border border-[var(--saboro-border)]">
+          <h2 className="font-bold text-[var(--saboro-text)] text-base mb-4">
             Status do seu pedido
           </h2>
 
           {pedido.status === 'recusado' ? (
-            <div className="bg-red-50 text-red-700 p-4 rounded-xl text-sm font-medium">
+            <div className="bg-red-50 dark:bg-red-950/45 text-red-700 dark:text-red-300 p-4 rounded-xl text-sm font-medium">
               Este pedido foi cancelado ou recusado pelo estabelecimento. Entre em
               contato pelo WhatsApp para mais detalhes.
             </div>
@@ -212,7 +212,7 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({
                     {idx < etapas.length - 1 && (
                       <div
                         className={`absolute left-4 top-8 w-0.5 h-8 ${
-                          idx < indiceAtual ? 'bg-[#15803D]' : 'bg-gray-200'
+                          idx < indiceAtual ? 'bg-[#15803D]' : 'bg-[var(--saboro-border)]'
                         }`}
                       />
                     )}
@@ -221,10 +221,10 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({
                     <div
                       className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition ${
                         ativa
-                          ? 'bg-[#EA580C] text-white ring-4 ring-orange-100'
+                          ? 'bg-[#EA580C] text-white ring-4 ring-orange-100 dark:ring-orange-950/70'
                           : concluida
                             ? 'bg-[#15803D] text-white'
-                            : 'bg-gray-100 text-gray-400'
+                            : 'bg-[var(--saboro-surface-alt)] text-[var(--saboro-muted)]'
                       }`}
                     >
                       <Icone className="w-4 h-4" />
@@ -234,12 +234,12 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({
                     <div className="pt-0.5">
                       <p
                         className={`text-sm font-bold ${
-                          concluida ? 'text-gray-900' : 'text-gray-400'
+                          concluida ? 'text-[var(--saboro-text)]' : 'text-[var(--saboro-muted)]'
                         }`}
                       >
                         {etapa.titulo}
                       </p>
-                      <p className="text-xs text-gray-500 mt-0.5">
+                      <p className="text-xs text-[var(--saboro-muted)] mt-0.5">
                         {etapa.descricao}
                       </p>
                     </div>
@@ -251,24 +251,24 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({
         </div>
 
         {/* Resumo do Pedido */}
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 space-y-2 text-sm">
-          <h3 className="font-bold text-gray-900">Detalhes da entrega</h3>
+        <div className="bg-[var(--saboro-surface)] rounded-2xl p-5 shadow-sm border border-[var(--saboro-border)] space-y-2 text-sm">
+          <h3 className="font-bold text-[var(--saboro-text)]">Detalhes da entrega</h3>
           {pedido.clienteNome && (
-            <p className="text-gray-600">
-              <span className="text-gray-400">Cliente:</span> {pedido.clienteNome}
+            <p className="text-[var(--saboro-text)]">
+              <span className="text-[var(--saboro-muted)]">Cliente:</span> {pedido.clienteNome}
             </p>
           )}
-          <p className="text-gray-600">
-            <span className="text-gray-400">Itens:</span> {pedido.resumoItens}
+          <p className="text-[var(--saboro-text)]">
+            <span className="text-[var(--saboro-muted)]">Itens:</span> {pedido.resumoItens}
           </p>
           {pedido.endereco && (
-            <p className="text-gray-600">
-              <span className="text-gray-400">Endereço:</span> {pedido.endereco}
+            <p className="text-[var(--saboro-text)]">
+              <span className="text-[var(--saboro-muted)]">Endereço:</span> {pedido.endereco}
             </p>
           )}
           {typeof pedido.total === 'number' && (
-            <p className="text-gray-900 font-bold pt-1 tabular-nums">
-              <span className="text-gray-400 font-normal">Total:</span>{' '}
+            <p className="text-[var(--saboro-text)] font-bold pt-1 tabular-nums">
+              <span className="text-[var(--saboro-muted)] font-normal">Total:</span>{' '}
               {formatBRL(pedido.total)}
             </p>
           )}

@@ -4,7 +4,7 @@ import { auth, storage } from '../firebase';
 import { BadgeCheck, Camera, Check, Copy, Crown, Image as ImageIcon, QrCode, Rocket, Ticket, X } from 'lucide-react';
 
 type Plan = { id: string; tipo: 'destaque' | 'cupom' | 'selo'; quantidade?: number; titulo: string; subtitulo: string; valor: number; precoTexto: string; badge: string };
-type Props = { loja: { id: string; nome: string; cidade?: string; email?: string; emDestaque?: boolean; saldoCupons?: number; bannerUrl?: string }; onIrParaCupons?: () => void; onToast?: (message: string) => void };
+type Props = { loja: { id: string; nome: string; cidade?: string; email?: string; emDestaque?: boolean; destaqueAte?: string; saldoCupons?: number; bannerUrl?: string }; onIrParaCupons?: () => void; onToast?: (message: string) => void };
 const BANNERS = [
   { id: 'burger', label: 'Hambúrguer', url: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80' },
   { id: 'pizza', label: 'Pizza', url: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80' },

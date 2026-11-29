@@ -104,6 +104,61 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "nome", "whatsapp", "email", "aberta", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Preferência de avatar do perfil do usuário autenticado.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "avatarId": {
+          "type": "string",
+          "enum": [
+            "chef-laranja",
+            "burger-lover",
+            "pizza-fan",
+            "motoboy-turbo",
+            "cliente-vip",
+            "acai-energy",
+            "sorriso-sabor",
+            "churras-brasa"
+          ]
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "avatarId", "updatedAt"]
+    },
+    "DestaqueAtivo": {
+      "title": "DestaqueAtivo",
+      "description": "Banner público não sensível exibido no carrossel Restaurantes em destaque.",
+      "type": "object",
+      "properties": {
+        "lojaId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lojaNome": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "cidade": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "descontoTexto": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "bannerUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "icone": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "ativo": { "type": "boolean" },
+        "expiraEm": { "type": "string", "format": "date-time" },
+        "criadoPorMaster": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["lojaId", "lojaNome", "cidade", "descontoTexto", "bannerUrl", "ativo", "expiraEm"]
+    },
+    "CidadeAtendida": {
+      "title": "CidadeAtendida",
+      "description": "Cidade atendida pública listada no seletor de cidades do app.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nome": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "uf": { "type": "string", "minLength": 2, "maxLength": 2, "pattern": "^[A-Z]{2}$" },
+        "ativa": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nome", "uf", "ativa"]
     }
   },
   "firestore": {
@@ -122,6 +177,18 @@
     "/stores/{storeId}": {
       "schema": { "$ref": "#/entities/Store" },
       "description": "Lojas parceiras cadastradas via AuthRestaurante vinculadas ao UID do dono."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Preferências de avatar do cliente autenticado."
+    },
+    "/destaques_ativos/{lojaId}": {
+      "schema": { "$ref": "#/entities/DestaqueAtivo" },
+      "description": "Banners públicos ativos do carrossel de destaques."
+    },
+    "/cidades_atendidas/{cidadeId}": {
+      "schema": { "$ref": "#/entities/CidadeAtendida" },
+      "description": "Diretório público de cidades atendidas pelo Saborô."
     }
   }
 }

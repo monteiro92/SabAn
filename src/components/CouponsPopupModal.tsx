@@ -60,7 +60,7 @@ export const CouponsPopupModal: React.FC<CouponsPopupModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-[390px] bg-white rounded-[30px] p-5 shadow-2xl relative overflow-hidden ${
+        className={`w-full max-w-[390px] bg-[var(--saboro-surface)] text-[var(--saboro-text)] border border-[var(--saboro-border)] rounded-[30px] p-5 shadow-2xl relative overflow-hidden ${
           closing ? 'popup-card-closing' : 'popup-card-opening'
         }`}
       >
@@ -68,8 +68,8 @@ export const CouponsPopupModal: React.FC<CouponsPopupModalProps> = ({
         <div className="flex items-center gap-3.5 mb-4">
           <div className="relative shrink-0">
             <div className="popup-ticket-badge-anim w-20 h-14 rounded-2xl bg-[#D92027] text-white flex items-center justify-center shadow-lg relative">
-              <span className="absolute -left-2 w-4 h-4 rounded-full bg-white" />
-              <span className="absolute -right-2 w-4 h-4 rounded-full bg-white" />
+              <span className="absolute -left-2 w-4 h-4 rounded-full bg-[var(--saboro-surface)]" />
+              <span className="absolute -right-2 w-4 h-4 rounded-full bg-[var(--saboro-surface)]" />
               <span className="text-3xl font-extrabold">%</span>
             </div>
             <span className="spark-ray-1 absolute -top-2 -right-3 w-3.5 h-1.5 rounded-full bg-[#F59E0B]" />
@@ -78,8 +78,8 @@ export const CouponsPopupModal: React.FC<CouponsPopupModalProps> = ({
           </div>
 
           <div>
-            <h2 className="text-[26px] font-extrabold text-[#D92027] leading-none tracking-tight">Cupons</h2>
-            <p className="text-xs font-semibold text-gray-700 mt-1 leading-snug">
+            <h2 className="text-[26px] font-extrabold text-[var(--saboro-red)] leading-none tracking-tight">Cupons</h2>
+            <p className="text-xs font-semibold text-[var(--saboro-muted)] mt-1 leading-snug">
               Descontos imperdíveis
               <br />
               para você!
@@ -89,8 +89,8 @@ export const CouponsPopupModal: React.FC<CouponsPopupModalProps> = ({
 
         {/* Carrossel Horizontal Deslizável */}
         {visibleCoupons.length === 0 ? (
-          <div className="py-8 text-center bg-gray-50 rounded-2xl">
-            <p className="text-xs font-bold text-gray-500">Nenhum cupom ativo no momento.</p>
+          <div className="py-8 text-center bg-[var(--saboro-surface-alt)] rounded-2xl">
+            <p className="text-xs font-bold text-[var(--saboro-muted)]">Nenhum cupom ativo no momento.</p>
           </div>
         ) : (
           <div
@@ -155,7 +155,7 @@ export const CouponsPopupModal: React.FC<CouponsPopupModalProps> = ({
                 onClick={() => scrollToSlide(idx)}
                 aria-label={`Cupom ${idx + 1}`}
                 className={`h-2.5 rounded-full transition-all duration-200 ${
-                  activeSlide === idx ? 'w-5 bg-[#D92027]' : 'w-2.5 bg-gray-300'
+                  activeSlide === idx ? 'w-5 bg-[var(--saboro-red)]' : 'w-2.5 bg-[var(--saboro-border)]'
                 }`}
               />
             ))}

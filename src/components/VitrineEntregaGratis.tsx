@@ -29,7 +29,7 @@ export function VitrineEntregaGratis({
   return (
     <section className="space-y-3 py-3" aria-label="Itens com entrega grátis">
       <div className="flex items-center justify-between px-1">
-        <h2 className="text-[17px] font-extrabold tracking-tight text-gray-900">
+        <h2 className="text-[17px] font-extrabold tracking-tight text-[var(--saboro-text)]">
           Tudo com entrega grátis
         </h2>
         <button
@@ -69,20 +69,20 @@ export function VitrineEntregaGratis({
             </div>
 
             <div className="min-w-0 flex-1 space-y-0.5">
-              <h3 className="line-clamp-2 text-[13px] font-bold leading-snug text-gray-900">
+              <h3 className="line-clamp-2 text-[13px] font-bold leading-snug text-[var(--saboro-text)]">
                 {item.titulo}
               </h3>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-[13px] font-extrabold text-gray-900">
+                <span className="text-[13px] font-extrabold text-[var(--saboro-text)]">
                   {item.precoPromo}
                 </span>
                 {item.precoOriginal && (
-                  <span className="text-[11px] text-gray-400 line-through">
+                  <span className="text-[11px] text-[var(--saboro-muted)] line-through">
                     {item.precoOriginal}
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1 text-[11px] font-medium text-gray-500">
+              <div className="flex items-center gap-1 text-[11px] font-medium text-[var(--saboro-muted)]">
                 <span>{item.tempo}</span>
                 <span>•</span>
                 <span className="font-bold text-[var(--saboro-muted)]">

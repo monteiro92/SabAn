@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { useCidadesAtendidas } from './hooks/useCidadesAtendidas';
 import type { User } from 'firebase/auth';
 import { AdminMasterPanel } from './components/AdminMasterPanel';
@@ -52,6 +53,8 @@ import {
   TabKey,
 } from './types/saboro';
 
+type ThemeMode = 'light' | 'dark' | 'system';
+
 const STORAGE_KEYS = {
   CART: 'saboro_cart_v1',
   ORDERS: 'saboro_orders_v1',
@@ -60,6 +63,7 @@ const STORAGE_KEYS = {
   STORES: 'saboro_stores_v2',
   COUPONS_LIST: 'saboro_coupons_list_v2',
   COMMISSION: 'saboro_commission_v1',
+  THEME: 'saboro_theme_v1',
 };
 
 function getEtaMaxMinutes(eta: string): number | null {
@@ -129,15 +133,66 @@ export default function App() {
   const [tabSearch, setTabSearch] = useState('');
   const [bannerIndex, setBannerIndex] = useState(1);
   const [fomeAgoraAtivo, setFomeAgoraAtivo] = useState(false);
-  const [compactHeaderVisible, setCompactHeaderVisible] = useState(false);
+  const [headerOcultoAoRolar, setHeaderOcultoAoRolar] = useState(false);
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.THEME);
+      if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+    } catch {
+      // ignore
+    }
+    return 'light';
+  });
   const lojasSectionRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const atualizarHeaderCompacto = () => setCompactHeaderVisible(window.scrollY > 150);
-    window.addEventListener('scroll', atualizarHeaderCompacto, { passive: true });
-    atualizarHeaderCompacto();
-    return () => window.removeEventListener('scroll', atualizarHeaderCompacto);
-  }, []);
+    try {
+      localStorage.setItem(STORAGE_KEYS.THEME, themeMode);
+    } catch {
+      // ignore
+    }
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const applyTheme = () => {
+      const isDark =
+        themeMode === 'dark' || (themeMode === 'system' && mediaQuery.matches);
+      document.documentElement.classList.toggle('dark', isDark);
+      document.documentElement.dataset.themePref = themeMode;
+      const metaTheme = document.getElementById('saboro-theme-color');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', isDark ? '#E23A34' : '#D3171E');
+      }
+    };
+
+    applyTheme();
+    if (themeMode !== 'system') return;
+
+    mediaQuery.addEventListener('change', applyTheme);
+    return () => mediaQuery.removeEventListener('change', applyTheme);
+  }, [themeMode]);
+
+  useEffect(() => {
+    if (activeTab !== 'inicio') {
+      setHeaderOcultoAoRolar(false);
+      return;
+    }
+
+    let ultimaPosicao = window.scrollY;
+    const aoRolar = () => {
+      const posicaoAtual = window.scrollY;
+      if (posicaoAtual <= 40 || homeSearch.trim().length > 0) {
+        setHeaderOcultoAoRolar(false);
+      } else if (posicaoAtual > 80 && posicaoAtual > ultimaPosicao + 4) {
+        setHeaderOcultoAoRolar(true);
+      } else if (posicaoAtual < ultimaPosicao - 4) {
+        setHeaderOcultoAoRolar(false);
+      }
+      ultimaPosicao = posicaoAtual;
+    };
+
+    window.addEventListener('scroll', aoRolar, { passive: true });
+    return () => window.removeEventListener('scroll', aoRolar);
+  }, [activeTab, homeSearch]);
 
   const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState<string>(() => {
     try {
@@ -949,11 +1004,17 @@ export default function App() {
       ) : (
         <div className="saboro-app min-h-dvh bg-[var(--saboro-bg)] text-[var(--saboro-text)] flex flex-col">
 
-      {/* Cabeçalho principal Saborô */}
+      {/* Cabeçalho principal + Pesquisa Saborô */}
       {activeTab === 'inicio' && (
-        <div className="sticky top-0 z-30 w-full max-w-[480px] md:max-w-3xl lg:max-w-5xl mx-auto pt-[env(safe-area-inset-top)]">
+        <div
+          className={`sticky top-0 z-30 w-full max-w-[480px] md:max-w-3xl lg:max-w-5xl mx-auto bg-[var(--saboro-bg)]/95 backdrop-blur-md pb-2 transition-all duration-300 ease-out ${
+            headerOcultoAoRolar
+              ? '-translate-y-full opacity-0 pointer-events-none'
+              : 'translate-y-0 opacity-100'
+          }`}
+        >
           <HeaderSaboro
-            nomeUsuario={authUser?.displayName?.trim().split(/\\s+/)[0] || 'Olá'}
+            nomeUsuario={authUser?.displayName?.trim().split(/\s+/)[0] || 'Olá'}
             cidadeAtual={currentNeighborhood.cityState}
             cidadesDisponiveis={activeCities}
             notificacoesNaoLidas={unreadNotifCount}
@@ -970,17 +1031,34 @@ export default function App() {
             onAbrirClube={() => setActiveTab('cupons')}
             onAbrirNotificacoes={() => setIsNotificationsOpen(true)}
           />
-        </div>
-      )}
-      {activeTab === 'inicio' && compactHeaderVisible && (
-        <div className="fixed inset-x-0 top-0 z-[55] flex items-center justify-between bg-[var(--saboro-red)] px-4 pb-2 pt-[calc(env(safe-area-inset-top)+8px)] text-white shadow-md">
-          <button type="button" onClick={() => setIsNeighborhoodModalOpen(true)} aria-label={`Alterar local de entrega: ${currentNeighborhood.cityState}`} className="flex min-w-0 items-center gap-1 text-sm font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-            <span className="truncate">📍 {currentNeighborhood.cityState}</span>
-          </button>
-          <button type="button" onClick={() => setIsNotificationsOpen(true)} aria-label={unreadNotifCount > 0 ? `Notificações, ${unreadNotifCount} não lidas` : 'Notificações'} className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
-            {unreadNotifCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--saboro-yellow)] px-1 text-[9px] font-black text-[#241B19]">{unreadNotifCount > 99 ? '99+' : unreadNotifCount}</span>}
-          </button>
+
+          {/* Barra de Pesquisa */}
+          <div className="relative z-20 -mt-6 px-4">
+            <div className="relative flex items-center bg-[var(--saboro-surface)] rounded-full shadow-md border border-[var(--saboro-border)] px-4 py-3 focus-within:ring-2 focus-within:ring-[#D92027]/30 transition">
+              <svg className="w-5 h-5 text-[var(--saboro-muted)] mr-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <circle cx="11" cy="11" r="7" />
+                <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
+              </svg>
+              <input
+                type="text"
+                value={homeSearch}
+                onFocus={() => setHeaderOcultoAoRolar(false)}
+                onChange={(e) => setHomeSearch(e.target.value)}
+                placeholder="Qual comida ou restaurante você procura?"
+                className="w-full bg-transparent text-sm text-[var(--saboro-text)] placeholder:text-[var(--saboro-muted)] focus:outline-none font-medium"
+              />
+              {homeSearch && (
+                <button
+                  type="button"
+                  onClick={() => setHomeSearch('')}
+                  aria-label="Limpar busca"
+                  className="text-xs font-bold text-[var(--saboro-muted)] hover:text-[var(--saboro-text)] px-2 py-1"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
@@ -1028,35 +1106,8 @@ export default function App() {
               </div>
             )}
 
-            {/* Barra de Pesquisa */}
-            <div className="relative z-40 -mt-6 px-4">
-              <div className="relative flex items-center bg-[var(--saboro-surface)] rounded-full shadow-md border border-[var(--saboro-border)] px-4 py-3 focus-within:ring-2 focus-within:ring-[#D92027]/30 transition">
-                <svg className="w-5 h-5 text-gray-700 mr-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                  <circle cx="11" cy="11" r="7" />
-                  <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
-                </svg>
-                <input
-                  type="text"
-                  value={homeSearch}
-                  onChange={(e) => setHomeSearch(e.target.value)}
-                  placeholder="Qual comida ou restaurante você procura?"
-                  className="w-full bg-transparent text-sm text-gray-800 placeholder-gray-500 focus:outline-none font-medium"
-                />
-                {homeSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setHomeSearch('')}
-                    aria-label="Limpar busca"
-                    className="text-xs font-bold text-gray-500 hover:text-gray-800 px-2 py-1"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-            </div>
-
             {/* Carrossel horizontal de categorias */}
-            <div className="px-4 mt-4">
+            <div className="px-4 mt-2">
               <CategoriasCarousel
                 categoriaAtiva={selectedCategory}
                 onSelecionarCategoria={setSelectedCategory}
@@ -1110,7 +1161,7 @@ export default function App() {
             {/* Ofertas do dia */}
             <div className="px-4 mt-5">
               <h2 className="mb-3 px-1 text-[17px] font-extrabold tracking-tight text-[var(--saboro-text)]">Ofertas do dia</h2>
-              <div className="relative overflow-hidden rounded-3xl shadow-md bg-white">
+              <div className="relative overflow-hidden rounded-3xl shadow-md bg-[var(--saboro-surface)]">
                 <div
                   className="flex transition-transform duration-500 ease-out"
                   style={{ transform: `translateX(-${bannerIndex * 100}%)` }}
@@ -1154,7 +1205,7 @@ export default function App() {
                     onClick={() => setBannerIndex(idx)}
                     aria-label={`Banner ${idx + 1}`}
                     className={`h-2 rounded-full transition-all duration-300 ${
-                      bannerIndex === idx ? 'w-5 bg-[#D92027]' : 'w-2 bg-gray-300'
+                      bannerIndex === idx ? 'w-5 bg-[var(--saboro-red)]' : 'w-2 bg-[var(--saboro-border)]'
                     }`}
                   />
                 ))}
@@ -1164,14 +1215,14 @@ export default function App() {
             {/* Seção: Lojas */}
             <div ref={lojasSectionRef} className="px-4 mt-5 scroll-mt-4">
               {fomeAgoraAtivo && (
-                <div className="flex items-center justify-between gap-2 bg-orange-50 border border-orange-200 rounded-xl px-3 py-2 mb-2">
-                  <span className="text-xs font-extrabold text-[#EA580C]">
+                <div className="flex items-center justify-between gap-2 bg-orange-50 dark:bg-orange-950/35 border border-orange-200 dark:border-orange-800/60 rounded-xl px-3 py-2 mb-2">
+                  <span className="text-xs font-extrabold text-[#EA580C] dark:text-orange-300">
                     ⚡ Mostrando lojas abertas com entrega em até 20 min
                   </span>
                   <button
                     type="button"
                     onClick={() => setFomeAgoraAtivo(false)}
-                    className="shrink-0 text-[11px] font-bold text-gray-500 underline"
+                    className="shrink-0 text-[11px] font-bold text-[var(--saboro-muted)] underline"
                   >
                     Limpar
                   </button>
@@ -1213,10 +1264,10 @@ export default function App() {
         {/* ======================== TELA 2: BUSCAR ======================== */}
         {activeTab === 'buscar' && (
           <div className="px-4 pt-4">
-            <h1 className="text-2xl font-extrabold text-gray-950 mb-3">Buscar no Saborô.</h1>
+            <h1 className="text-2xl font-extrabold text-[var(--saboro-text)] mb-3">Buscar no Saborô.</h1>
 
-            <div className="relative flex items-center bg-[#EAECEF] rounded-full px-4 py-3 mb-4">
-              <svg className="w-5 h-5 text-gray-700 mr-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <div className="relative flex items-center bg-[var(--saboro-surface)] border border-[var(--saboro-border)] shadow-xs rounded-full px-4 py-3 mb-4 focus-within:ring-2 focus-within:ring-[#D92027]/25 transition">
+              <svg className="w-5 h-5 text-[var(--saboro-muted)] mr-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                 <circle cx="11" cy="11" r="7" />
                 <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
               </svg>
@@ -1225,13 +1276,13 @@ export default function App() {
                 value={tabSearch}
                 onChange={(e) => setTabSearch(e.target.value)}
                 placeholder="Digite prato, pizza, lanche ou loja..."
-                className="w-full bg-transparent text-sm text-gray-800 placeholder-gray-500 focus:outline-none font-medium"
+                className="w-full bg-transparent text-sm text-[var(--saboro-text)] placeholder:text-[var(--saboro-muted)] focus:outline-none font-medium"
               />
               {tabSearch && (
                 <button
                   type="button"
                   onClick={() => setTabSearch('')}
-                  className="text-xs font-bold text-gray-500 hover:text-gray-900 px-2"
+                  className="text-xs font-bold text-[var(--saboro-muted)] hover:text-[var(--saboro-text)] px-2"
                 >
                   ✕
                 </button>
@@ -1250,7 +1301,7 @@ export default function App() {
                   key={tag.query}
                   type="button"
                   onClick={() => setTabSearch(tag.query)}
-                  className="px-3.5 py-2 rounded-full bg-white border border-gray-200 text-xs font-bold text-gray-700 hover:border-[#D92027] hover:text-[#D92027] transition"
+                  className="px-3.5 py-2 rounded-full bg-[var(--saboro-surface)] border border-[var(--saboro-border)] text-xs font-bold text-[var(--saboro-text)] hover:border-[var(--saboro-red)] hover:text-[var(--saboro-red)] transition"
                 >
                   {tag.label}
                 </button>
@@ -1263,27 +1314,27 @@ export default function App() {
                   key={rest.id}
                   type="button"
                   onClick={() => setOpenMenuRestaurantId(rest.id)}
-                  className={`bg-white rounded-2xl p-4 shadow-xs border border-gray-100 flex items-center justify-between gap-3 text-left hover:border-[#D92027]/40 active:scale-[0.99] transition ${
+                  className={`bg-[var(--saboro-surface)] rounded-2xl p-4 shadow-xs border border-[var(--saboro-border)] flex items-center justify-between gap-3 text-left hover:border-[var(--saboro-red)]/50 active:scale-[0.99] transition ${
                     !rest.isOpen ? 'opacity-75' : ''
                   }`}
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-extrabold text-gray-950 truncate">{rest.name}</h3>
+                      <h3 className="text-sm font-extrabold text-[var(--saboro-text)] truncate">{rest.name}</h3>
                       <span
                         className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
                           rest.isOpen
-                            ? 'bg-red-50 text-[#D92027]'
-                            : 'bg-gray-100 text-gray-600'
+                            ? 'bg-red-50 dark:bg-red-950/45 text-[var(--saboro-red)]'
+                            : 'bg-[var(--saboro-surface-alt)] text-[var(--saboro-muted)]'
                         }`}
                       >
                         {rest.isOpen ? rest.promoBadge : 'Fechada'}
                       </span>
                     </div>
-                    <p className="text-xs text-gray-500 mt-0.5 truncate">
+                    <p className="text-xs text-[var(--saboro-muted)] mt-0.5 truncate">
                       {rest.category} · {rest.city}
                     </p>
-                    <p className="text-xs font-bold text-gray-700 mt-1.5 tabular-nums">
+                    <p className="text-xs font-bold text-[var(--saboro-text)] mt-1.5 tabular-nums">
                       <span className="text-amber-500">★</span> {rest.rating.toFixed(1)} ·{' '}
                       {rest.eta} ·{' '}
                       <span className={hasChosenNeighborhood && Math.round(getEffectiveDeliveryFee(rest, currentNeighborhood) * 100) === 0 ? 'text-[var(--saboro-red)]' : ''}>
@@ -1293,7 +1344,7 @@ export default function App() {
                       </span>
                     </p>
                   </div>
-                  <span className="text-gray-400 font-extrabold text-sm shrink-0">&gt;</span>
+                  <span className="text-[var(--saboro-muted)] font-extrabold text-sm shrink-0">&gt;</span>
                 </button>
               ))}
             </div>
@@ -1304,12 +1355,12 @@ export default function App() {
         {activeTab === 'cupons' && (
           <div className="px-4 pt-4">
             <div className="flex items-center justify-between mb-1">
-              <h1 className="text-2xl font-extrabold text-gray-950">Cupons Ativos</h1>
-              <span className="px-3 py-1 rounded-full bg-red-50 text-[#D92027] text-xs font-extrabold tabular-nums">
+              <h1 className="text-2xl font-extrabold text-[var(--saboro-text)]">Cupons Ativos</h1>
+              <span className="px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/45 text-[var(--saboro-red)] text-xs font-extrabold tabular-nums">
                 {coupons.filter((c) => c.active !== false).length} disponíveis
               </span>
             </div>
-            <p className="text-xs text-gray-500 font-medium mb-4">
+            <p className="text-xs text-[var(--saboro-muted)] font-medium mb-4">
               Ative um cupom abaixo para aplicar o desconto automaticamente na sua sacola
             </p>
 
@@ -1321,8 +1372,8 @@ export default function App() {
                 return (
                   <div
                     key={coupon.id}
-                    className={`bg-white rounded-3xl overflow-hidden shadow-sm border-2 transition ${
-                      isActive ? 'border-emerald-500' : 'border-gray-100'
+                    className={`bg-[var(--saboro-surface)] rounded-3xl overflow-hidden shadow-sm border-2 transition ${
+                      isActive ? 'border-emerald-500' : 'border-[var(--saboro-border)]'
                     }`}
                   >
                     <div className="h-24 flex relative">
@@ -1349,14 +1400,14 @@ export default function App() {
                     </div>
 
                     <div className="p-4">
-                      <p className="text-xs text-gray-600 leading-relaxed">{coupon.description}</p>
+                      <p className="text-xs text-[var(--saboro-muted)] leading-relaxed">{coupon.description}</p>
                       <div className="mt-3 flex items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() =>
                             handleCopyText(coupon.code, `Código ${coupon.code} copiado!`)
                           }
-                          className="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-extrabold text-gray-800 transition"
+                          className="px-3 py-2 rounded-xl bg-[var(--saboro-surface-alt)] hover:brightness-95 text-xs font-extrabold text-[var(--saboro-text)] transition"
                         >
                           Código: {coupon.code}
                         </button>
@@ -1366,7 +1417,7 @@ export default function App() {
                           className={`px-4 py-2 rounded-xl text-xs font-extrabold transition ${
                             isActive
                               ? 'bg-emerald-600 text-white'
-                              : 'bg-[#D92027] hover:bg-[#B91C1C] text-white'
+                              : 'bg-[var(--saboro-red)] hover:brightness-95 text-white'
                           }`}
                         >
                           {isActive ? '✓ Ativo' : 'Ativar Cupom'}
@@ -1384,23 +1435,23 @@ export default function App() {
         {activeTab === 'pedidos' && (
           <div className="px-4 pt-4">
             <div className="flex items-center justify-between mb-1">
-              <h1 className="text-2xl font-extrabold text-gray-950">Meus Pedidos</h1>
+              <h1 className="text-2xl font-extrabold text-[var(--saboro-text)]">Meus Pedidos</h1>
               <button
                 type="button"
                 onClick={() => setIsCheckoutOpen(true)}
-                className="px-3.5 py-2 rounded-full bg-[#D92027] text-white text-xs font-extrabold shadow-sm active:scale-95 transition tabular-nums"
+                className="px-3.5 py-2 rounded-full bg-[var(--saboro-red)] text-white text-xs font-extrabold shadow-sm active:scale-95 transition tabular-nums"
               >
                 🛍️ Abrir Sacola ({cartQty})
               </button>
             </div>
-            <p className="text-xs text-gray-500 font-medium mb-4">
+            <p className="text-xs text-[var(--saboro-muted)] font-medium mb-4">
               Acompanhe seus pedidos enviados pelo WhatsApp em tempo real
             </p>
 
             {orders.length === 0 ? (
-              <div className="bg-white rounded-3xl p-8 text-center border border-gray-100">
-                <p className="text-sm font-extrabold text-gray-900">Nenhum pedido ainda</p>
-                <p className="text-xs text-gray-500 mt-1">
+              <div className="bg-[var(--saboro-surface)] rounded-3xl p-8 text-center border border-[var(--saboro-border)]">
+                <p className="text-sm font-extrabold text-[var(--saboro-text)]">Nenhum pedido ainda</p>
+                <p className="text-xs text-[var(--saboro-muted)] mt-1">
                   Escolha um restaurante na aba Início para fazer seu primeiro pedido.
                 </p>
               </div>
@@ -1421,24 +1472,24 @@ export default function App() {
                   return (
                     <div
                       key={order.id}
-                      className="bg-white rounded-3xl p-4 shadow-sm border border-gray-100"
+                      className="bg-[var(--saboro-surface)] rounded-3xl p-4 shadow-sm border border-[var(--saboro-border)]"
                     >
-                      <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
+                      <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--saboro-border)]">
                         <div>
-                          <p className="text-sm font-extrabold text-gray-950">
+                          <p className="text-sm font-extrabold text-[var(--saboro-text)]">
                             {order.restaurantName}
                           </p>
-                          <p className="text-[11px] text-gray-500 font-medium tabular-nums">
+                          <p className="text-[11px] text-[var(--saboro-muted)] font-medium tabular-nums">
                             Pedido #{order.id} · {order.createdAt}
                           </p>
                         </div>
                         <span
                           className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold ${
                             isRefused
-                              ? 'bg-red-100 text-red-700'
+                              ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
                               : order.status === 'entregue'
-                                ? 'bg-gray-100 text-gray-700'
-                                : 'bg-emerald-50 text-emerald-700'
+                                ? 'bg-[var(--saboro-surface-alt)] text-[var(--saboro-muted)]'
+                                : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
                           }`}
                         >
                           {statusLabels[order.status]}
@@ -1452,14 +1503,14 @@ export default function App() {
                             <div
                               key={step}
                               className={`h-1.5 rounded-full transition-colors ${
-                                i <= currentStepIdx ? 'bg-[#D92027]' : 'bg-gray-200'
+                                i <= currentStepIdx ? 'bg-[var(--saboro-red)]' : 'bg-[var(--saboro-border)]'
                               }`}
                             />
                           ))}
                         </div>
                       )}
 
-                      <div className="space-y-1 text-xs text-gray-700">
+                      <div className="space-y-1 text-xs text-[var(--saboro-text)]">
                         {order.items.map((it) => (
                           <p key={it.id} className="font-semibold tabular-nums">
                             {it.qty}x {it.name}
@@ -1467,10 +1518,10 @@ export default function App() {
                         ))}
                       </div>
 
-                      <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between gap-2 flex-wrap">
+                      <div className="mt-3 pt-3 border-t border-[var(--saboro-border)] flex items-center justify-between gap-2 flex-wrap">
                         <div className="text-xs tabular-nums">
-                          <span className="text-gray-500">Total: </span>
-                          <span className="font-extrabold text-gray-950">
+                          <span className="text-[var(--saboro-muted)]">Total: </span>
+                          <span className="font-extrabold text-[var(--saboro-text)]">
                             {formatBRL(order.total)}
                           </span>
                         </div>
@@ -1478,7 +1529,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => handleOpenTrackOrder(order.id)}
-                            className="px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-[#EA580C] text-[11px] font-extrabold transition"
+                            className="px-3 py-1.5 rounded-xl bg-orange-50 dark:bg-orange-950/45 hover:bg-orange-100 dark:hover:bg-orange-950/70 text-[#EA580C] dark:text-orange-300 text-[11px] font-extrabold transition"
                           >
                             📍 Acompanhar
                           </button>
@@ -1486,7 +1537,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => advanceOrderStatus(order.id)}
-                              className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-[11px] font-extrabold transition"
+                              className="px-3 py-1.5 rounded-xl bg-[var(--saboro-surface-alt)] hover:brightness-95 text-[var(--saboro-text)] text-[11px] font-extrabold transition"
                             >
                               Atualizar status
                             </button>
@@ -1512,16 +1563,16 @@ export default function App() {
         {/* ======================== TELA 5: PERFIL ======================== */}
         {activeTab === 'perfil' && (
           <div className="px-4 pt-4">
-            <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 flex items-center gap-4">
+            <div className="bg-[var(--saboro-surface)] rounded-3xl p-5 shadow-sm border border-[var(--saboro-border)] flex items-center gap-4">
               <AvatarBadge avatarId={customerAvatarId} size="lg" />
               <div className="min-w-0">
-                <h1 className="text-lg font-extrabold text-gray-900 truncate">
+                <h1 className="text-lg font-extrabold text-[var(--saboro-text)] truncate">
                   {authUser?.displayName || authUser?.email?.split('@')[0] || 'Cliente Saborô'}
                 </h1>
-                <p className="text-xs text-gray-500 font-medium">
+                <p className="text-xs text-[var(--saboro-muted)] font-medium">
                   {currentNeighborhood.cityState} · {currentNeighborhood.label}
                 </p>
-                <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">
+                <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">
                   Cliente Saborô
                 </span>
               </div>
@@ -1536,69 +1587,125 @@ export default function App() {
               />
             </div>
 
-            <div className="mt-4 bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100 divide-y divide-gray-100">
+            {/* Aparência / Tema do App */}
+            <section
+              aria-label="Aparência do aplicativo"
+              className="mt-4 bg-[var(--saboro-surface)] rounded-2xl p-4 shadow-sm border border-[var(--saboro-border)] space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-extrabold text-[var(--saboro-text)] text-sm">Aparência</h2>
+                  <p className="text-[11px] text-[var(--saboro-muted)]">
+                    Escolha entre o tema claro Saborô ou modo escuro
+                  </p>
+                </div>
+              </div>
+
+              <div
+                role="radiogroup"
+                aria-label="Tema do aplicativo"
+                className="grid grid-cols-3 gap-1.5 bg-[var(--saboro-surface-alt)] p-1 rounded-2xl border border-[var(--saboro-border)]"
+              >
+                {[
+                  { id: 'light' as ThemeMode, label: 'Claro', icon: Sun },
+                  { id: 'dark' as ThemeMode, label: 'Escuro', icon: Moon },
+                  { id: 'system' as ThemeMode, label: 'Automático', icon: Monitor },
+                ].map((opt) => {
+                  const Icon = opt.icon;
+                  const active = themeMode === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => {
+                        setThemeMode(opt.id);
+                        showToast(
+                          opt.id === 'light'
+                            ? 'Tema Claro Saborô ativado.'
+                            : opt.id === 'dark'
+                              ? 'Tema Escuro ativado.'
+                              : 'Tema Automático (sistema) ativado.'
+                        );
+                      }}
+                      className={`min-h-[40px] px-2.5 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap transition ${
+                        active
+                          ? 'bg-[var(--saboro-red)] text-white shadow-sm'
+                          : 'text-[var(--saboro-muted)] hover:text-[var(--saboro-text)]'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <div className="mt-4 bg-[var(--saboro-surface)] rounded-3xl overflow-hidden shadow-sm border border-[var(--saboro-border)] divide-y divide-[var(--saboro-border)]">
               <button
                 type="button"
                 onClick={() => setIsNeighborhoodModalOpen(true)}
-                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-gray-50 transition"
+                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--saboro-surface-alt)] transition"
               >
                 <div className="flex items-center gap-3">
                   <span className="text-lg">📍</span>
                   <div>
-                    <p className="text-sm font-bold text-gray-900">Endereços de entrega</p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-sm font-bold text-[var(--saboro-text)]">Endereços de entrega</p>
+                    <p className="text-xs text-[var(--saboro-muted)]">
                       Bairro atual: {currentNeighborhood.label}
                     </p>
                   </div>
                 </div>
-                <span className="text-gray-400 font-bold">&gt;</span>
+                <span className="text-[var(--saboro-muted)] font-bold">&gt;</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setIsCouponsPopupOpen(true)}
-                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-gray-50 transition"
+                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--saboro-surface-alt)] transition"
               >
                 <div className="flex items-center gap-3">
                   <span className="text-lg">🎟️</span>
                   <div>
-                    <p className="text-sm font-bold text-gray-900">Abrir Pop-up de Cupons</p>
-                    <p className="text-xs text-gray-500">Visualizar promoções relâmpago</p>
+                    <p className="text-sm font-bold text-[var(--saboro-text)]">Abrir Pop-up de Cupons</p>
+                    <p className="text-xs text-[var(--saboro-muted)]">Visualizar promoções relâmpago</p>
                   </div>
                 </div>
-                <span className="text-gray-400 font-bold">&gt;</span>
+                <span className="text-[var(--saboro-muted)] font-bold">&gt;</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab('pedidos')}
-                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-gray-50 transition"
+                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--saboro-surface-alt)] transition"
               >
                 <div className="flex items-center gap-3">
                   <span className="text-lg">🧾</span>
                   <div>
-                    <p className="text-sm font-bold text-gray-900">Histórico de pedidos</p>
-                    <p className="text-xs text-gray-500 tabular-nums">
+                    <p className="text-sm font-bold text-[var(--saboro-text)]">Histórico de pedidos</p>
+                    <p className="text-xs text-[var(--saboro-muted)] tabular-nums">
                       {orders.length} pedido(s) registrados
                     </p>
                   </div>
                 </div>
-                <span className="text-gray-400 font-bold">&gt;</span>
+                <span className="text-[var(--saboro-muted)] font-bold">&gt;</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowSplash(true)}
-                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-gray-50 transition"
+                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--saboro-surface-alt)] transition"
               >
                 <div className="flex items-center gap-3">
                   <span className="text-lg">✨</span>
                   <div>
-                    <p className="text-sm font-bold text-gray-900">Tela de abertura (Splash)</p>
-                    <p className="text-xs text-gray-500">Reproduzir animação inicial do Saborô.</p>
+                    <p className="text-sm font-bold text-[var(--saboro-text)]">Tela de abertura (Splash)</p>
+                    <p className="text-xs text-[var(--saboro-muted)]">Reproduzir animação inicial do Saborô.</p>
                   </div>
                 </div>
-                <span className="text-gray-400 font-bold">&gt;</span>
+                <span className="text-[var(--saboro-muted)] font-bold">&gt;</span>
               </button>
 
               <PWAInstallMenuRow onToast={showToast} />
@@ -1608,36 +1715,36 @@ export default function App() {
                 onClick={() =>
                   authUser ? void handleGoogleSignOut() : void handleGoogleSignIn()
                 }
-                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-gray-50 transition"
+                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--saboro-surface-alt)] transition"
               >
                 <div className="flex items-center gap-3">
                   <span className="text-lg">☁️</span>
                   <div>
-                    <p className="text-sm font-bold text-gray-900">
+                    <p className="text-sm font-bold text-[var(--saboro-text)]">
                       {authUser ? 'Conta Google Conectada' : 'Conectar Conta Google'}
                     </p>
-                    <p className="text-xs text-gray-500 truncate max-w-[220px]">
+                    <p className="text-xs text-[var(--saboro-muted)] truncate max-w-[220px]">
                       {authUser
                         ? `${authUser.email} (toque para sair)`
                         : 'Sincronize pedidos na nuvem em tempo real'}
                     </p>
                   </div>
                 </div>
-                <span className="text-gray-400 font-bold">&gt;</span>
+                <span className="text-[var(--saboro-muted)] font-bold">&gt;</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setIsPartnerAuthOpen(true)}
-                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-orange-50/60 transition"
+                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-orange-50/60 dark:hover:bg-orange-950/25 transition"
               >
                 <div className="flex items-center gap-3">
                   <span className="text-lg">🏪</span>
                   <div>
-                    <p className="text-sm font-bold text-gray-900">
+                    <p className="text-sm font-bold text-[var(--saboro-text)]">
                       Saborô Parceiros (Login / Cadastro)
                     </p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-[var(--saboro-muted)]">
                       Cadastre sua loja ou acesse com e-mail e senha
                     </p>
                   </div>
@@ -1769,7 +1876,7 @@ export default function App() {
                 </svg>
               </button>
               {activeCoupon && (
-                <span className="absolute -top-5 -right-1 z-[43] bg-emerald-500 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full border-2 border-white shadow">
+                <span className="absolute -top-5 -right-1 z-[43] bg-emerald-500 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full border-2 border-[var(--saboro-surface)] shadow">
                   ON
                 </span>
               )}
@@ -1843,11 +1950,11 @@ export default function App() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="sheet-slide-up w-full max-w-[480px] bg-white rounded-t-3xl md:rounded-3xl p-5 shadow-2xl"
+            className="sheet-slide-up w-full max-w-[480px] bg-[var(--saboro-surface)] text-[var(--saboro-text)] border-t md:border border-[var(--saboro-border)] rounded-t-3xl md:rounded-3xl p-5 shadow-2xl"
           >
-            <div className="w-10 h-1.5 bg-gray-300 rounded-full mx-auto mb-4 md:hidden" />
-            <h3 className="text-lg font-extrabold text-gray-950 mb-1">Onde vamos entregar?</h3>
-            <p className="text-xs text-gray-500 mb-4">
+            <div className="w-10 h-1.5 bg-[var(--saboro-border)] rounded-full mx-auto mb-4 md:hidden" />
+            <h3 className="text-lg font-extrabold text-[var(--saboro-text)] mb-1">Onde vamos entregar?</h3>
+            <p className="text-xs text-[var(--saboro-muted)] mb-4">
               Selecione seu bairro em Balsas ou Riachão - MA
             </p>
             <div className="space-y-2 max-h-72 overflow-y-auto no-scrollbar">
@@ -1865,8 +1972,8 @@ export default function App() {
                     }}
                     className={`w-full p-3.5 rounded-2xl text-left flex items-center justify-between font-bold text-sm transition ${
                       isSelected
-                        ? 'bg-red-50 border border-[#D92027]/30 text-[#D92027]'
-                        : 'bg-gray-50 hover:bg-red-50 text-gray-900'
+                        ? 'bg-red-50 dark:bg-red-950/40 border border-[var(--saboro-red)]/35 text-[var(--saboro-red)]'
+                        : 'bg-[var(--saboro-surface-alt)] hover:bg-red-50/70 dark:hover:bg-red-950/25 text-[var(--saboro-text)]'
                     }`}
                   >
                     <span>
@@ -1874,7 +1981,7 @@ export default function App() {
                     </span>
                     <span
                       className={`text-xs font-extrabold tabular-nums ${
-                        n.extraFee === 0 ? 'text-emerald-600' : 'text-gray-600'
+                        n.extraFee === 0 ? 'text-[var(--saboro-green)]' : 'text-[var(--saboro-muted)]'
                       }`}
                     >
                       {n.extraFee === 0 ? 'Grátis' : `+${formatBRL(n.extraFee)}`}
@@ -1898,18 +2005,18 @@ export default function App() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="sheet-slide-up w-full max-w-[480px] bg-white rounded-t-3xl md:rounded-3xl p-5 shadow-2xl"
+            className="sheet-slide-up w-full max-w-[480px] bg-[var(--saboro-surface)] text-[var(--saboro-text)] border-t md:border border-[var(--saboro-border)] rounded-t-3xl md:rounded-3xl p-5 shadow-2xl"
           >
-            <div className="w-10 h-1.5 bg-gray-300 rounded-full mx-auto mb-4 md:hidden" />
+            <div className="w-10 h-1.5 bg-[var(--saboro-border)] rounded-full mx-auto mb-4 md:hidden" />
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-lg font-extrabold text-gray-950">Notificações</h3>
+              <h3 className="text-lg font-extrabold text-[var(--saboro-text)]">Notificações</h3>
               {unreadNotifCount > 0 && (
                 <button
                   type="button"
                   onClick={() =>
                     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
                   }
-                  className="text-xs font-extrabold text-[#D92027]"
+                  className="text-xs font-extrabold text-[var(--saboro-red)]"
                 >
                   Marcar lidas
                 </button>
@@ -1929,17 +2036,17 @@ export default function App() {
                   }}
                   className={`w-full p-3.5 rounded-2xl text-left border transition ${
                     notif.unread
-                      ? 'bg-red-50/50 border-red-200/70'
-                      : 'bg-gray-50 border-gray-100'
+                      ? 'bg-red-50/50 dark:bg-red-950/35 border-red-200/70 dark:border-red-900/50'
+                      : 'bg-[var(--saboro-surface-alt)] border-[var(--saboro-border)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-extrabold text-gray-950">{notif.title}</p>
-                    <span className="text-[10px] font-semibold text-gray-400 shrink-0">
+                    <p className="text-xs font-extrabold text-[var(--saboro-text)]">{notif.title}</p>
+                    <span className="text-[10px] font-semibold text-[var(--saboro-muted)] shrink-0">
                       {notif.time}
                     </span>
                   </div>
-                  <p className="text-xs text-gray-600 mt-1 leading-relaxed">{notif.body}</p>
+                  <p className="text-xs text-[var(--saboro-muted)] mt-1 leading-relaxed">{notif.body}</p>
                 </button>
               ))}
             </div>

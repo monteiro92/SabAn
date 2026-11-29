@@ -41,7 +41,7 @@ export function BotaoFomeAgora({
         onClick={() => setMinimizado(false)}
         title="Mostrar filtro Fome Agora"
         aria-label="Mostrar filtro Fome Agora"
-        className={`fixed ${posicaoVertical} right-4 z-40 w-9 h-9 rounded-full bg-[var(--saboro-yellow)] text-[var(--saboro-text)] shadow-md border-2 border-white flex items-center justify-center active:scale-95 transition-all duration-300 ${estadoRolagem}`}
+        className={`fixed ${posicaoVertical} right-4 z-40 w-9 h-9 rounded-full bg-[var(--saboro-yellow)] text-[#241B19] shadow-md border-2 border-[var(--saboro-surface)] flex items-center justify-center active:scale-95 transition-all duration-300 ${estadoRolagem}`}
       >
         <Zap className="w-3.5 h-3.5 fill-[var(--saboro-red)] text-[var(--saboro-red)]" />
       </button>
@@ -73,7 +73,7 @@ export function BotaoFomeAgora({
         onClick={handleCliquePrincipal}
         aria-pressed={ativo}
         aria-label={ativo ? 'Desativar filtro de lojas até 20 minutos' : 'Mostrar lojas com entrega em até 20 minutos'}
-        className={`w-[54px] h-[54px] rounded-full border-2 border-white shadow-lg flex flex-col items-center justify-center text-center leading-none transition-all duration-200 active:scale-90 ${
+        className={`w-[54px] h-[54px] rounded-full border-2 border-[var(--saboro-surface)] shadow-lg flex flex-col items-center justify-center text-center leading-none transition-all duration-200 active:scale-90 ${
           ativo
             ? 'bg-[var(--saboro-green)]'
             : 'bg-[var(--saboro-yellow)] hover:brightness-105'
@@ -88,8 +88,8 @@ export function BotaoFomeAgora({
           </>
         ) : (
           <>
-            <Zap className="w-3.5 h-3.5 fill-[var(--saboro-yellow)] text-[var(--saboro-yellow)] mb-0.5" />
-            <span className="font-black text-[8px] text-[var(--saboro-text)] uppercase tracking-tight leading-none">
+            <Zap className="w-3.5 h-3.5 fill-[var(--saboro-red)] text-[var(--saboro-red)] mb-0.5" />
+            <span className="font-black text-[8px] text-[#241B19] uppercase tracking-tight leading-none">
               FOME
             </span>
             <span className="mt-0.5 bg-[var(--saboro-red)] text-white font-black text-[7.5px] px-1 py-[1px] rounded-full">

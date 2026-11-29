@@ -51,19 +51,19 @@ export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) 
   return (
     <section className="py-2 space-y-3" aria-label="Lista de lojas">
       <div className="flex items-center justify-between px-1">
-        <h2 className="font-extrabold text-gray-900 text-[18px] tracking-tight">Lojas</h2>
-        <span className="text-xs font-semibold text-gray-400">
+        <h2 className="font-extrabold text-[var(--saboro-text)] text-[18px] tracking-tight">Lojas</h2>
+        <span className="text-xs font-semibold text-[var(--saboro-muted)] tabular-nums">
           {lojasOrdenadas.length} {lojasOrdenadas.length === 1 ? 'disponível' : 'disponíveis'}
         </span>
       </div>
 
       {lojasOrdenadas.length === 0 ? (
-        <div className="rounded-2xl border border-gray-100 bg-white p-6 text-center">
-          <p className="text-sm font-bold text-gray-800">Nenhuma loja encontrada</p>
-          <p className="mt-1 text-xs text-gray-500">Tente mudar a categoria ou limpar a busca.</p>
+        <div className="rounded-2xl border border-[var(--saboro-border)] bg-[var(--saboro-surface)] p-6 text-center">
+          <p className="text-sm font-bold text-[var(--saboro-text)]">Nenhuma loja encontrada</p>
+          <p className="mt-1 text-xs text-[var(--saboro-muted)]">Tente mudar a categoria ou limpar a busca.</p>
         </div>
       ) : (
-        <div className="divide-y divide-gray-100">
+        <div className="divide-y divide-[var(--saboro-border)]">
           {lojasOrdenadas.map((loja) => {
             const favoritada = Boolean(favoritos[loja.id]);
             const verificado = temSeloAtivo(loja);
@@ -76,11 +76,11 @@ export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) 
                 <button
                   type="button"
                   onClick={() => onAbrirLoja?.(loja)}
-                  className="flex min-w-0 flex-1 items-start gap-3.5 text-left active:bg-gray-50"
+                  className="flex min-w-0 flex-1 items-start gap-3.5 text-left rounded-2xl active:bg-black/5 dark:active:bg-white/5"
                 >
                   <div className="relative w-[64px] h-[64px] shrink-0">
                     <div
-                      className="w-full h-full rounded-full overflow-hidden bg-gray-100 border border-gray-200 shadow-sm flex items-center justify-center"
+                      className="w-full h-full rounded-full overflow-hidden bg-[var(--saboro-placeholder)] border border-[var(--saboro-border)] shadow-sm flex items-center justify-center"
                       style={{ background: loja.corFundo }}
                     >
                       {loja.logoUrl ? (
@@ -93,7 +93,7 @@ export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) 
                       <span
                         title="Loja Verificada Saborô"
                         aria-label="Loja verificada"
-                        className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#DC2626] border-2 border-white flex items-center justify-center shadow-sm"
+                        className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#DC2626] border-2 border-[var(--saboro-surface)] flex items-center justify-center shadow-sm"
                       >
                         <Star className="w-3.5 h-3.5 fill-white text-white" />
                       </span>
@@ -102,29 +102,29 @@ export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) 
 
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-center gap-1.5">
-                      <h3 className="font-bold text-gray-900 text-[15px] leading-snug line-clamp-1">{loja.nome}</h3>
+                      <h3 className="font-bold text-[var(--saboro-text)] text-[15px] leading-snug line-clamp-1">{loja.nome}</h3>
                       {(verificado || loja.emDestaque) && (
-                        <span className="shrink-0 border border-gray-200 bg-gray-50 text-gray-500 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                        <span className="shrink-0 border border-[var(--saboro-border)] bg-[var(--saboro-surface-alt)] text-[var(--saboro-muted)] text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                           Destaque
                         </span>
                       )}
                     </div>
 
                     <div className="flex items-center gap-1.5 text-xs">
-                      <span className="inline-flex items-center gap-0.5 font-extrabold text-gray-900">
-                        <Star className="w-3.5 h-3.5 fill-gray-900 text-gray-900" />
+                      <span className="inline-flex items-center gap-0.5 font-extrabold text-[var(--saboro-text)] tabular-nums">
+                        <Star className="w-3.5 h-3.5 fill-[var(--saboro-text)] text-[var(--saboro-text)]" />
                         {loja.nota.toFixed(1)}
                       </span>
                       {(verificado || loja.seloQualidade) && (
-                        <span className="text-[#D97706] font-bold truncate">
+                        <span className="text-[#D97706] dark:text-[#FBBF24] font-bold truncate">
                           {loja.seloQualidade || 'Super Experiência'}
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-xs text-gray-500 font-medium">
+                    <div className="flex items-center gap-1.5 text-xs text-[var(--saboro-muted)] font-medium">
                       <span className="inline-flex items-center gap-0.5">
-                        <Zap className="w-3 h-3 fill-gray-500 text-gray-500" />
+                        <Zap className="w-3 h-3 fill-[var(--saboro-muted)] text-[var(--saboro-muted)]" />
                         {loja.tempo}
                       </span>
                       <span>•</span>
@@ -137,7 +137,7 @@ export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) 
 
                     {loja.cupomTexto && (
                       <div className="pt-0.5">
-                        <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${loja.cupomTexto.includes('OFF') ? 'bg-emerald-50 text-[var(--saboro-green)]' : 'bg-red-50 text-[var(--saboro-red)]'}`}>
+                        <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${loja.cupomTexto.includes('OFF') ? 'bg-emerald-50 dark:bg-emerald-950/50 text-[var(--saboro-green)]' : 'bg-red-50 dark:bg-red-950/50 text-[var(--saboro-red)]'}`}>
                           <Ticket className="w-3 h-3" />
                           {loja.cupomTexto}
                         </span>
@@ -151,7 +151,7 @@ export function ListaLojasSaboro({ lojas, onAbrirLoja }: ListaLojasSaboroProps) 
                   aria-label={favoritada ? 'Remover loja dos favoritos' : 'Favoritar loja'}
                   aria-pressed={favoritada}
                   onClick={(event) => alternarFavorito(event, loja.id)}
-                  className="p-1.5 text-gray-400 hover:text-[#DC2626] transition shrink-0"
+                  className="p-1.5 text-[var(--saboro-muted)] hover:text-[#DC2626] transition shrink-0"
                 >
                   <Heart className={'w-5 h-5 ' + (favoritada ? 'fill-[#DC2626] text-[#DC2626]' : '')} />
                 </button>

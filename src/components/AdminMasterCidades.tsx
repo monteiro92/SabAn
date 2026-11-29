@@ -61,7 +61,7 @@ export function AdminMasterCidades({ user, onToast }: Props) {
   );
 
   const gerarIdCidade = (nome: string, uf: string) =>
-    `${nome.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim().replace(/\\s+/g, '-')}-${uf.toLowerCase()}`;
+    `${nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '-')}-${uf.toLowerCase()}`;
 
   const handleAdicionarCidade = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();

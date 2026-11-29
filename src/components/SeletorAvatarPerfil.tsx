@@ -34,7 +34,7 @@ export function AvatarBadge({ avatarId = 'chef-laranja', size = 'md' }: AvatarBa
     <div
       role="img"
       aria-label={`Avatar ${avatar.nome}`}
-      className={`${tamanhos[size]} rounded-full bg-gradient-to-br ${avatar.bg} border-2 border-white shadow-sm flex items-center justify-center shrink-0 select-none`}
+      className={`${tamanhos[size]} rounded-full bg-gradient-to-br ${avatar.bg} border-2 border-[var(--saboro-surface)] shadow-sm flex items-center justify-center shrink-0 select-none`}
     >
       <span className="leading-none" aria-hidden="true">{avatar.emoji}</span>
     </div>
@@ -106,11 +106,11 @@ export function SeletorAvatarPerfil({
   };
 
   return (
-    <section className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3" aria-label="Escolher avatar">
+    <section className="bg-[var(--saboro-surface)] rounded-2xl p-4 shadow-sm border border-[var(--saboro-border)] space-y-3" aria-label="Escolher avatar">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="font-extrabold text-gray-900 text-sm">Escolha seu Avatar</h3>
-          <p className="text-[11px] text-gray-500">Sem precisar enviar foto — toque para aplicar</p>
+          <h3 className="font-extrabold text-[var(--saboro-text)] text-sm">Escolha seu Avatar</h3>
+          <p className="text-[11px] text-[var(--saboro-muted)]">Sem precisar enviar foto — toque para aplicar</p>
         </div>
         {salvando && (
           <span className="text-[10px] font-bold text-[#EA580C]" role="status">Salvando...</span>
@@ -131,16 +131,16 @@ export function SeletorAvatarPerfil({
               className="flex flex-col items-center gap-1.5 group active:scale-95 transition disabled:opacity-60"
             >
               <span className="relative">
-                <span className={`w-14 h-14 rounded-full bg-gradient-to-br ${item.bg} flex items-center justify-center text-2xl shadow-sm transition ${ativo ? 'ring-[3px] ring-[#EA580C] ring-offset-2' : 'opacity-85 group-hover:opacity-100'}`}>
+                <span className={`w-14 h-14 rounded-full bg-gradient-to-br ${item.bg} flex items-center justify-center text-2xl shadow-sm transition ${ativo ? 'ring-[3px] ring-[#EA580C] ring-offset-2 ring-offset-[var(--saboro-surface)]' : 'opacity-85 group-hover:opacity-100'}`}>
                   {item.emoji}
                 </span>
                 {ativo && (
-                  <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#15803D] border-2 border-white text-white flex items-center justify-center">
+                  <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#15803D] border-2 border-[var(--saboro-surface)] text-white flex items-center justify-center">
                     <Check className="w-3 h-3" />
                   </span>
                 )}
               </span>
-              <span className={`text-[10px] text-center leading-tight ${ativo ? 'font-extrabold text-[#EA580C]' : 'font-medium text-gray-600'}`}>
+              <span className={`text-[10px] text-center leading-tight ${ativo ? 'font-extrabold text-[#EA580C]' : 'font-medium text-[var(--saboro-muted)]'}`}>
                 {item.nome}
               </span>
             </button>
@@ -148,7 +148,7 @@ export function SeletorAvatarPerfil({
         })}
       </div>
       {!userId && (
-        <p className="text-[10px] text-gray-500">Conecte sua conta Google para sincronizar o avatar entre dispositivos.</p>
+        <p className="text-[10px] text-[var(--saboro-muted)]">Conecte sua conta Google para sincronizar o avatar entre dispositivos.</p>
       )}
     </section>
   );

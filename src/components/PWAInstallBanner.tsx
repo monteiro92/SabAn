@@ -25,26 +25,26 @@ export const PWAInstallMenuRow: React.FC<{ onToast: (msg: string) => void }> = (
       <button
         type="button"
         onClick={handleInstallClick}
-        className="w-full px-5 py-4 flex items-center justify-between text-left bg-[#FFF6E3]/65 hover:bg-[#FFF6E3] transition"
+        className="w-full px-5 py-4 flex items-center justify-between text-left bg-[#FFF6E3]/65 hover:bg-[#FFF6E3] dark:bg-amber-950/30 dark:hover:bg-amber-950/45 transition"
       >
         <div className="flex items-center gap-3 min-w-0">
           <img
             src="/pwa-192x192.png"
             alt="Ícone Saborô."
-            className="w-9 h-9 rounded-xl shadow-xs shrink-0 border border-amber-200/70"
+            className="w-9 h-9 rounded-xl shadow-xs shrink-0 border border-amber-200/70 dark:border-amber-700/50"
           />
           <div className="min-w-0">
-            <p className="text-sm font-extrabold text-[#D92027]">
+            <p className="text-sm font-extrabold text-[var(--saboro-red)]">
               Instalar App Saborô.
             </p>
-            <p className="text-xs text-gray-600 truncate">
+            <p className="text-xs text-[var(--saboro-muted)] truncate">
               {isInstallable
                 ? 'Adicionar atalho direto na tela inicial'
                 : 'Adicionar à Tela de Início (iOS e Android)'}
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-[#D92027] text-white text-[10px] font-extrabold shrink-0">
+        <span className="px-2.5 py-1 rounded-full bg-[var(--saboro-red)] text-white text-[10px] font-extrabold shrink-0">
           Instalar
         </span>
       </button>
@@ -59,28 +59,28 @@ export const PWAInstallMenuRow: React.FC<{ onToast: (msg: string) => void }> = (
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="sheet-slide-up w-full max-w-[440px] bg-white rounded-t-3xl md:rounded-3xl p-5 shadow-2xl space-y-4"
+            className="sheet-slide-up w-full max-w-[440px] bg-[var(--saboro-surface)] text-[var(--saboro-text)] border-t md:border border-[var(--saboro-border)] rounded-t-3xl md:rounded-3xl p-5 shadow-2xl space-y-4"
           >
-            <div className="w-10 h-1.5 bg-gray-300 rounded-full mx-auto md:hidden" />
+            <div className="w-10 h-1.5 bg-[var(--saboro-border)] rounded-full mx-auto md:hidden" />
 
             <div className="flex items-center gap-3.5">
               <img
                 src="/pwa-192x192.png"
                 alt="Ícone Saborô."
-                className="w-14 h-14 rounded-2xl shadow-sm border border-amber-200/80 shrink-0"
+                className="w-14 h-14 rounded-2xl shadow-sm border border-amber-200/80 dark:border-amber-700/50 shrink-0"
               />
               <div>
-                <h3 className="text-lg font-extrabold text-gray-950 leading-tight">
+                <h3 className="text-lg font-extrabold text-[var(--saboro-text)] leading-tight">
                   Instalar Saborô<span className="text-[#FFB52E]">.</span>
                 </h3>
-                <p className="text-xs text-gray-600 mt-0.5">
+                <p className="text-xs text-[var(--saboro-muted)] mt-0.5">
                   Acesse em tela cheia com ícone oficial na tela inicial
                 </p>
               </div>
             </div>
 
             {isIOS ? (
-              <ol className="space-y-2.5 bg-[#FFF6E3]/60 border border-amber-200/70 rounded-2xl p-3.5 text-xs text-gray-800">
+              <ol className="space-y-2.5 bg-[#FFF6E3]/60 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 rounded-2xl p-3.5 text-xs text-[var(--saboro-text)]">
                 <li className="font-semibold">
                   1. Toque no ícone de <strong>Compartilhar</strong> na barra do Safari.
                 </li>
@@ -92,7 +92,7 @@ export const PWAInstallMenuRow: React.FC<{ onToast: (msg: string) => void }> = (
                 </li>
               </ol>
             ) : (
-              <ol className="space-y-2.5 bg-[#FFF6E3]/60 border border-amber-200/70 rounded-2xl p-3.5 text-xs text-gray-800">
+              <ol className="space-y-2.5 bg-[#FFF6E3]/60 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 rounded-2xl p-3.5 text-xs text-[var(--saboro-text)]">
                 <li className="font-semibold">
                   1. Abra o menu do navegador (três pontos no canto superior).
                 </li>
@@ -109,7 +109,7 @@ export const PWAInstallMenuRow: React.FC<{ onToast: (msg: string) => void }> = (
             <button
               type="button"
               onClick={() => setShowGuideModal(false)}
-              className="w-full min-h-[44px] py-3 rounded-2xl bg-[#D92027] hover:bg-red-700 text-white text-xs font-extrabold transition"
+              className="w-full min-h-[44px] py-3 rounded-2xl bg-[var(--saboro-red)] hover:brightness-95 text-white text-xs font-extrabold transition"
             >
               Entendi
             </button>
