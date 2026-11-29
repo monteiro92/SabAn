@@ -27,6 +27,7 @@ export interface OwnerMenuSectionProps {
 }
 
 const PRESET_TAGS = ['Mais pedido', 'Novidade', 'Combo', 'Promoção', 'Artesanal'];
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 export const OwnerMenuSection: React.FC<OwnerMenuSectionProps> = ({
   storeName,
@@ -99,8 +100,8 @@ export const OwnerMenuSection: React.FC<OwnerMenuSectionProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      onToast('Selecione um arquivo de imagem válido.');
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      onToast('Envie uma imagem JPG, PNG, WebP ou GIF.');
       e.target.value = '';
       return;
     }
@@ -280,7 +281,7 @@ export const OwnerMenuSection: React.FC<OwnerMenuSectionProps> = ({
                 <span>{uploadingImage ? '...' : 'Foto'}</span>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
                   onChange={handleUploadFoto}
                   disabled={uploadingImage}
                   className="hidden"

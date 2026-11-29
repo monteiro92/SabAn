@@ -300,7 +300,7 @@ export const CheckoutOverlay: React.FC<CheckoutOverlayProps> = ({
   return (
     <div className="fixed inset-0 mx-auto w-full max-w-[480px] md:max-w-[600px] md:my-4 md:rounded-3xl bg-[var(--saboro-bg)] text-[var(--saboro-text)] border border-[var(--saboro-border)] z-50 flex flex-col overflow-hidden shadow-2xl">
       {/* Cabeçalho */}
-      <header className="bg-[var(--saboro-surface)] px-4 py-3.5 border-b border-[var(--saboro-border)] flex items-center justify-between shrink-0">
+      <header className="bg-[var(--saboro-surface)] px-4 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-3.5 border-b border-[var(--saboro-border)] flex items-center justify-between shrink-0">
         <button
           type="button"
           onClick={onClose}

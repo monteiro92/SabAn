@@ -14,7 +14,9 @@ import {
   getDoc,
   getDocFromServer,
   getFirestore,
+  limit,
   onSnapshot,
+  orderBy,
   query,
   serverTimestamp,
   Unsubscribe,
@@ -344,10 +346,10 @@ export function subscribeOrdersForUser(
 
   const path = 'orders';
   const q = isVerifiedAdminUser(user)
-    ? query(collection(db, 'orders'))
+    ? query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(100))
     : isPartnerStore
-      ? query(collection(db, 'orders'), where('restaurantId', '==', user.uid))
-      : query(collection(db, 'orders'), where('ownerUid', '==', user.uid));
+      ? query(collection(db, 'orders'), where('restaurantId', '==', user.uid), limit(100))
+      : query(collection(db, 'orders'), where('ownerUid', '==', user.uid), limit(100));
 
   return onSnapshot(
     q,

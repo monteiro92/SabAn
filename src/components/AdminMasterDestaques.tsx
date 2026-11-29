@@ -18,9 +18,12 @@ import {
   EyeOff,
   Plus,
   Trash2,
+  X,
 } from 'lucide-react';
-import { db, storage } from '../firebase';
+import { db, isVerifiedAdminUser, storage } from '../firebase';
 import type { Restaurant } from '../types/saboro';
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 const BANNERS_PADRAO = [
   'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80',
@@ -46,8 +49,7 @@ interface Props {
 }
 
 export function AdminMasterDestaques({ user, lojas, onToast }: Props) {
-  const isMaster = user?.emailVerified === true &&
-    user.email?.toLowerCase() === 'kaciodev@gmail.com';
+  const isMaster = isVerifiedAdminUser(user);
 
   const [destaques, setDestaques] = useState<Destaque[]>([]);
   const [lojaSelecionadaId, setLojaSelecionadaId] = useState('');
@@ -59,6 +61,7 @@ export function AdminMasterDestaques({ user, lojas, onToast }: Props) {
   const [previewLocal, setPreviewLocal] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isMaster) return;
@@ -95,8 +98,9 @@ export function AdminMasterDestaques({ user, lojas, onToast }: Props) {
   const handleUploadFoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setErro('Selecione um arquivo de imagem.');
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setErro('Envie uma imagem JPG, PNG, WebP ou GIF (SVG não é permitido).');
+      event.target.value = '';
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -193,9 +197,9 @@ export function AdminMasterDestaques({ user, lojas, onToast }: Props) {
   };
 
   const removerBanner = async (item: Destaque) => {
-    if (!window.confirm(`Remover "${item.lojaNome}" dos destaques?`)) return;
     try {
       await deleteDoc(doc(db, 'destaques_ativos', item.id));
+      setConfirmDeleteId(null);
       onToast('Banner removido da vitrine.');
     } catch (error) {
       console.error(error);
@@ -247,7 +251,7 @@ export function AdminMasterDestaques({ user, lojas, onToast }: Props) {
           <label className="text-[10px] font-bold text-gray-500">Foto de fundo
             <span className="mt-1 flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl bg-orange-50 px-2 py-2 text-xs font-bold text-[#EA580C]">
               <Camera className="h-3.5 w-3.5" /> Upload
-              <input type="file" accept="image/*" onChange={(event) => void handleUploadFoto(event)} className="hidden" />
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void handleUploadFoto(event)} className="hidden" />
             </span>
           </label>
         </div>
@@ -299,7 +303,14 @@ export function AdminMasterDestaques({ user, lojas, onToast }: Props) {
                   {item.ativo ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                 </button>
                 <button type="button" onClick={() => void renovarMais7Dias(item)} title="Adicionar +7 dias" className="rounded-lg bg-amber-50 p-1.5 text-amber-700 hover:bg-amber-100"><CalendarPlus className="h-3.5 w-3.5" /></button>
-                <button type="button" onClick={() => void removerBanner(item)} title="Excluir banner" className="rounded-lg bg-red-50 p-1.5 text-red-600 hover:bg-red-100"><Trash2 className="h-3.5 w-3.5" /></button>
+                {confirmDeleteId === item.id ? (
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => void removerBanner(item)} className="rounded-lg bg-red-600 px-2 py-1 text-[10px] font-extrabold text-white hover:bg-red-700">Confirmar</button>
+                    <button type="button" onClick={() => setConfirmDeleteId(null)} aria-label="Cancelar exclusão" className="rounded-lg bg-gray-100 p-1 text-gray-600"><X className="h-3 w-3" /></button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setConfirmDeleteId(item.id)} title="Excluir banner" className="rounded-lg bg-red-50 p-1.5 text-red-600 hover:bg-red-100"><Trash2 className="h-3.5 w-3.5" /></button>
+                )}
               </div>
             </article>
           );

@@ -30,8 +30,8 @@ export function BotaoFomeAgora({
   }, []);
 
   const posicaoVertical = temSacolaAtiva
-    ? 'bottom-[calc(190px+env(safe-area-inset-bottom,0px))]'
-    : 'bottom-[calc(110px+env(safe-area-inset-bottom,0px))]';
+    ? 'bottom-[calc(156px+env(safe-area-inset-bottom,0px))] md:bottom-[calc(168px+env(safe-area-inset-bottom,0px))]'
+    : 'bottom-[calc(104px+env(safe-area-inset-bottom,0px))] md:bottom-[calc(116px+env(safe-area-inset-bottom,0px))]';
   const estadoRolagem = ocultoAoRolar ? 'translate-x-8 opacity-0 pointer-events-none' : 'translate-x-0 opacity-100';
 
   if (minimizado) {

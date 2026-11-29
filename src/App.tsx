@@ -23,7 +23,6 @@ import {
   COUPONS,
   formatBRL,
   INITIAL_NOTIFICATIONS,
-  INITIAL_ORDERS,
   NEIGHBORHOODS,
   PROMO_BANNERS,
   RESTAURANTS,
@@ -57,7 +56,7 @@ type ThemeMode = 'light' | 'dark' | 'system';
 
 const STORAGE_KEYS = {
   CART: 'saboro_cart_v1',
-  ORDERS: 'saboro_orders_v1',
+  ORDERS: 'saboro_orders_v2',
   COUPON: 'saboro_coupon_v1',
   NEIGHBORHOOD: 'saboro_neighborhood_v1',
   STORES: 'saboro_stores_v2',
@@ -91,6 +90,31 @@ function extractTrackedOrderIdFromUrl(): string | null {
     return decodeURIComponent(match[1]).replace(/^#/, '').trim().toUpperCase() || null;
   } catch {
     return match[1].replace(/^#/, '').trim().toUpperCase() || null;
+  }
+}
+
+function isPartnerRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname;
+  const params = new URLSearchParams(window.location.search);
+  const panel = (params.get('painel') || '').toLowerCase();
+  return /^\/(parceiros?|dono)\/?$/i.test(path) || panel === 'dono' || panel === 'parceiro' || panel === 'parceiros';
+}
+
+function isAdminRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname;
+  const params = new URLSearchParams(window.location.search);
+  const panel = (params.get('painel') || '').toLowerCase();
+  return /^\/(admin|master)\/?$/i.test(path) || panel === 'admin' || panel === 'master';
+}
+
+function clearPanelRouteFromUrl() {
+  if (typeof window === 'undefined') return;
+  const path = window.location.pathname;
+  const params = new URLSearchParams(window.location.search);
+  if (/^\/(parceiros?|dono|admin|master)\/?$/i.test(path) || params.has('painel')) {
+    window.history.replaceState({}, '', '/');
   }
 }
 
@@ -226,7 +250,7 @@ export default function App() {
     } catch {
       // ignore
     }
-    return INITIAL_ORDERS;
+    return [];
   });
 
   const [stores, setStores] = useState<Restaurant[]>(() => {
@@ -265,27 +289,44 @@ export default function App() {
     [cidadesAtendidas]
   );
 
-  const [isAdminMode, setIsAdminMode] = useState(false);
+  const [isAdminMode, setIsAdminMode] = useState<boolean>(() => isAdminRoute());
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
-  const [showSplash, setShowSplash] = useState(() => !extractTrackedOrderIdFromUrl());
+  const [showSplash, setShowSplash] = useState(
+    () => !extractTrackedOrderIdFromUrl() && !isPartnerRoute() && !isAdminRoute()
+  );
   const [isCouponsPopupOpen, setIsCouponsPopupOpen] = useState(false);
   const [isNeighborhoodModalOpen, setIsNeighborhoodModalOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [openMenuRestaurantId, setOpenMenuRestaurantId] = useState<RestaurantId | null>(null);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [cartClickPhase, setCartClickPhase] = useState<'idle' | 'cart' | 'done'>('idle');
+  const cartClickTimersRef = useRef<number[]>([]);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [couponBtnBouncing, setCouponBtnBouncing] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [customerAvatarId, setCustomerAvatarId] = useState('chef-laranja');
-  const [isPartnerAuthOpen, setIsPartnerAuthOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' &&
-    /^\/parceiros?$/i.test(window.location.pathname)
-  );
+  const [isPartnerAuthOpen, setIsPartnerAuthOpen] = useState<boolean>(() => isPartnerRoute());
   const [isPartnerStoreOwner, setIsPartnerStoreOwner] = useState(false);
+  const [isRestrictedGateOpen, setIsRestrictedGateOpen] = useState(false);
+  const secretTapCountRef = useRef(0);
+  const secretTapTimerRef = useRef<number | null>(null);
   const [adminEntryConfig, setAdminEntryConfig] = useState<{
     role: 'master' | 'owner';
     storeId: string | null;
   }>({ role: 'master', storeId: null });
+
+  const handleSecretStaffTap = () => {
+    secretTapCountRef.current += 1;
+    if (secretTapTimerRef.current) window.clearTimeout(secretTapTimerRef.current);
+    if (secretTapCountRef.current >= 5) {
+      secretTapCountRef.current = 0;
+      setIsRestrictedGateOpen(true);
+      return;
+    }
+    secretTapTimerRef.current = window.setTimeout(() => {
+      secretTapCountRef.current = 0;
+    }, 1800);
+  };
 
   const toastTimerRef = useRef<number | null>(null);
 
@@ -382,13 +423,15 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       setTrackedOrderId(extractTrackedOrderIdFromUrl());
+      setIsPartnerAuthOpen(isPartnerRoute());
+      setIsAdminMode(isAdminRoute());
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   useEffect(() => {
-    if (!authUser) return;
+    if (!authUser || isPartnerAuthOpen) return;
     if (!authUser.emailVerified && !isPartnerStoreOwner) return;
     const unsubscribe = subscribeOrdersForUser(
       authUser,
@@ -468,7 +511,7 @@ export default function App() {
       isPartnerStoreOwner
     );
     return () => unsubscribe();
-  }, [authUser, isPartnerStoreOwner]);
+  }, [authUser, isPartnerStoreOwner, isPartnerAuthOpen]);
 
   const handlePartnerLoginSuccess = (
     user: User,
@@ -707,6 +750,47 @@ export default function App() {
     });
   };
 
+  const clearCartClickTimers = () => {
+    cartClickTimersRef.current.forEach((id) => window.clearTimeout(id));
+    cartClickTimersRef.current = [];
+  };
+
+  useEffect(() => {
+    return () => clearCartClickTimers();
+  }, []);
+
+  const handleVerSacolaClick = () => {
+    if (cartClickPhase !== 'idle') {
+      clearCartClickTimers();
+      setCartClickPhase('idle');
+      setIsCheckoutOpen(true);
+      return;
+    }
+
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setIsCheckoutOpen(true);
+      return;
+    }
+
+    clearCartClickTimers();
+    setCartClickPhase('cart');
+
+    const t1 = window.setTimeout(() => {
+      setCartClickPhase('done');
+    }, 260);
+
+    const t2 = window.setTimeout(() => {
+      setIsCheckoutOpen(true);
+      setCartClickPhase('idle');
+      cartClickTimersRef.current = [];
+    }, 520);
+
+    cartClickTimersRef.current = [t1, t2];
+  };
+
   const handleCenterCouponsClick = (_e: React.MouseEvent<HTMLButtonElement>) => {
     setCouponBtnBouncing(true);
     window.setTimeout(() => setCouponBtnBouncing(false), 500);
@@ -886,18 +970,6 @@ export default function App() {
     );
   };
 
-  const advanceOrderStatus = (orderId: string) => {
-    const flow: OrderStatus[] = ['recebido', 'preparo', 'entrega', 'entregue'];
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== orderId || o.status === 'recusado') return o;
-        const idx = flow.indexOf(o.status);
-        const nextStatus = flow[Math.min(flow.length - 1, idx + 1)];
-        return { ...o, status: nextStatus };
-      })
-    );
-  };
-
   const trackedLocalFallback = useMemo<TrackOrderViewData | null>(() => {
     if (!trackedOrderId) return null;
     const normalized = trackedOrderId.replace(/^#/, '').toLowerCase();
@@ -983,12 +1055,7 @@ export default function App() {
           onLoginSuccess={handlePartnerLoginSuccess}
           onCancel={() => {
             setIsPartnerAuthOpen(false);
-            if (
-              typeof window !== 'undefined' &&
-              /^\/parceiros?$/i.test(window.location.pathname)
-            ) {
-              window.history.replaceState({}, '', '/');
-            }
+            clearPanelRouteFromUrl();
           }}
         >
           {({ usuario, sair }) => (
@@ -1005,12 +1072,7 @@ export default function App() {
               onSyncCustomerOrderStatus={handleSyncCustomerOrderStatus}
               onExitToClient={() => {
                 setIsPartnerAuthOpen(false);
-                if (
-                  typeof window !== 'undefined' &&
-                  /^\/parceiros?$/i.test(window.location.pathname)
-                ) {
-                  window.history.replaceState({}, '', '/');
-                }
+                clearPanelRouteFromUrl();
               }}
               onToast={showToast}
             />
@@ -1036,10 +1098,16 @@ export default function App() {
           onOpenPartnerAuth={() => {
             setIsAdminMode(false);
             setIsPartnerAuthOpen(true);
+            if (typeof window !== 'undefined') {
+              window.history.replaceState({}, '', '/parceiros');
+            }
           }}
           initialRole={adminEntryConfig.role}
           initialStoreId={adminEntryConfig.storeId}
-          onExitAdmin={() => setIsAdminMode(false)}
+          onExitAdmin={() => {
+            setIsAdminMode(false);
+            clearPanelRouteFromUrl();
+          }}
           onToast={showToast}
         />
       ) : trackedOrderId ? (
@@ -1481,15 +1549,17 @@ export default function App() {
         {/* ======================== TELA 4: PEDIDOS ======================== */}
         {activeTab === 'pedidos' && (
           <div className="px-4 pt-4">
-            <div className="flex items-center justify-between mb-1">
+            <div className="flex items-center justify-between gap-2 mb-1">
               <h1 className="text-2xl font-extrabold text-[var(--saboro-text)]">Meus Pedidos</h1>
-              <button
-                type="button"
-                onClick={() => setIsCheckoutOpen(true)}
-                className="px-3.5 py-2 rounded-full bg-[var(--saboro-red)] text-white text-xs font-extrabold shadow-sm active:scale-95 transition tabular-nums"
-              >
-                🛍️ Abrir Sacola ({cartQty})
-              </button>
+              {cartQty > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setIsCheckoutOpen(true)}
+                  className="px-3.5 py-2 rounded-full bg-[var(--saboro-red)] text-white text-xs font-extrabold shadow-sm active:scale-95 transition tabular-nums shrink-0"
+                >
+                  🛍️ Abrir Sacola ({cartQty})
+                </button>
+              )}
             </div>
             <p className="text-xs text-[var(--saboro-muted)] font-medium mb-4">
               Acompanhe seus pedidos enviados pelo WhatsApp em tempo real
@@ -1521,9 +1591,9 @@ export default function App() {
                       key={order.id}
                       className="bg-[var(--saboro-surface)] rounded-3xl p-4 shadow-sm border border-[var(--saboro-border)]"
                     >
-                      <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--saboro-border)]">
-                        <div>
-                          <p className="text-sm font-extrabold text-[var(--saboro-text)]">
+                      <div className="flex items-start justify-between gap-2 pb-3 border-b border-[var(--saboro-border)]">
+                        <div className="min-w-0">
+                          <p className="text-sm font-extrabold text-[var(--saboro-text)] truncate">
                             {order.restaurantName}
                           </p>
                           <p className="text-[11px] text-[var(--saboro-muted)] font-medium tabular-nums">
@@ -1531,7 +1601,7 @@ export default function App() {
                           </p>
                         </div>
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold ${
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold whitespace-nowrap shrink-0 ${
                             isRefused
                               ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
                               : order.status === 'entregue'
@@ -1580,15 +1650,6 @@ export default function App() {
                           >
                             📍 Acompanhar
                           </button>
-                          {order.status !== 'entregue' && order.status !== 'recusado' && (
-                            <button
-                              type="button"
-                              onClick={() => advanceOrderStatus(order.id)}
-                              className="px-3 py-1.5 rounded-xl bg-[var(--saboro-surface-alt)] hover:brightness-95 text-[var(--saboro-text)] text-[11px] font-extrabold transition"
-                            >
-                              Atualizar status
-                            </button>
-                          )}
                           <a
                             href={order.whatsappUrl}
                             target="_blank"
@@ -1619,7 +1680,10 @@ export default function App() {
                 <p className="text-xs text-[var(--saboro-muted)] font-medium">
                   {currentNeighborhood.cityState} · {currentNeighborhood.label}
                 </p>
-                <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">
+                <span
+                  onClick={handleSecretStaffTap}
+                  className="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold select-none"
+                >
                   Cliente Saborô
                 </span>
               </div>
@@ -1779,47 +1843,6 @@ export default function App() {
                 </div>
                 <span className="text-[var(--saboro-muted)] font-bold">&gt;</span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => setIsPartnerAuthOpen(true)}
-                className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-orange-50/60 dark:hover:bg-orange-950/25 transition"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-lg">🏪</span>
-                  <div>
-                    <p className="text-sm font-bold text-[var(--saboro-text)]">
-                      Saborô Parceiros (Login / Cadastro)
-                    </p>
-                    <p className="text-xs text-[var(--saboro-muted)]">
-                      Cadastre sua loja ou acesse com e-mail e senha
-                    </p>
-                  </div>
-                </div>
-                <span className="text-[#EA580C] font-bold">&gt;</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAdminEntryConfig({ role: 'master', storeId: null });
-                  setIsAdminMode(true);
-                }}
-                className="w-full px-5 py-4 flex items-center justify-between text-left bg-neutral-950 hover:bg-neutral-900 text-white transition"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-lg">👑</span>
-                  <div>
-                    <p className="text-sm font-extrabold text-amber-400">
-                      Master Admin &amp; Gestão de Donos
-                    </p>
-                    <p className="text-xs text-gray-300">
-                      Controle total de lojas, pedidos ao vivo e cupons
-                    </p>
-                  </div>
-                </div>
-                <span className="text-amber-400 font-bold">&gt;</span>
-              </button>
             </div>
           </div>
         )}
@@ -1838,26 +1861,73 @@ export default function App() {
         />
       )}
 
-      {/* Botão Flutuante 'Ver Sacola & Comprar' */}
+      {/* Botão Flutuante Circular 'Ver Sacola & Comprar' */}
       {cartQty > 0 && !isCheckoutOpen && (
-        <div className="fixed bottom-[calc(114px+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 w-full max-w-[480px] md:max-w-xl px-4 z-[45] pointer-events-none">
+        <div className="fixed bottom-[calc(92px+env(safe-area-inset-bottom,0px))] md:bottom-[calc(104px+env(safe-area-inset-bottom,0px))] right-4 z-[45]">
           <button
             type="button"
-            onClick={() => setIsCheckoutOpen(true)}
-            className="pointer-events-auto w-full py-3.5 px-4 rounded-2xl bg-[var(--saboro-red)] text-white shadow-md flex items-center justify-between active:scale-[0.98] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-yellow)]"
+            onClick={handleVerSacolaClick}
+            title={`Ver Sacola & Comprar (${cartQty} ${cartQty === 1 ? 'item' : 'itens'} · ${formatBRL(cartSubtotal)})`}
+            aria-label={`Ver Sacola e Comprar, ${cartQty} ${cartQty === 1 ? 'item' : 'itens'}, total ${formatBRL(cartSubtotal)}`}
+            className={`relative w-[54px] h-[54px] rounded-full border-2 border-[var(--saboro-surface)] shadow-lg flex items-center justify-center active:scale-90 transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-yellow)] ${
+              cartClickPhase === 'cart'
+                ? 'bg-[#FFC700] text-[#1A1412] scale-95 shadow-[0_8px_24px_rgba(255,199,0,0.45)]'
+                : cartClickPhase === 'done'
+                ? 'bg-[#63B334] text-white scale-105 shadow-[0_8px_24px_rgba(99,179,52,0.45)]'
+                : 'bg-[var(--saboro-red)] text-white hover:brightness-105'
+            }`}
           >
-            <div className="flex items-center gap-2.5">
-              <span className="w-6 h-6 rounded-full bg-white/20 text-white text-xs font-extrabold flex items-center justify-center tabular-nums">
-                {cartQty}
+            <span className="w-full h-full rounded-full overflow-hidden flex items-center justify-center">
+              {cartClickPhase === 'cart' ? (
+                <svg
+                  viewBox="0 0 40 28"
+                  className="w-7 h-5 shrink-0 animate-cart-speed-zoom"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <rect x="2" y="7" width="8" height="2.4" rx="1.2" />
+                  <rect x="0" y="12" width="11" height="2.4" rx="1.2" />
+                  <rect x="4" y="17" width="7" height="2.4" rx="1.2" />
+                  <path d="M12 4h3.5l1.4 4h18.4a1.5 1.5 0 011.45 1.88l-2 7.6A2 2 0 0132.82 19H18.4a2 2 0 01-1.93-1.48L13.3 6.5H12a1.25 1.25 0 110-2.5z" />
+                  <circle cx="19.5" cy="23.5" r="2.6" />
+                  <circle cx="30.5" cy="23.5" r="2.6" />
+                </svg>
+              ) : cartClickPhase === 'done' ? (
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-6 h-6 text-white animate-check-circle-pop"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3.2"
+                  aria-hidden="true"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              ) : (
+                <svg
+                  className="w-6 h-6 text-white"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3 4h2l2.4 10.2a1.5 1.5 0 001.46 1.15h8.88a1.5 1.5 0 001.45-1.12L21 7H6.2"
+                  />
+                  <circle cx="9.5" cy="19.5" r="1.5" fill="currentColor" stroke="none" />
+                  <circle cx="17.5" cy="19.5" r="1.5" fill="currentColor" stroke="none" />
+                </svg>
+              )}
+            </span>
+
+            {cartClickPhase === 'idle' && (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--saboro-yellow)] px-1 text-[11px] font-extrabold text-[#241B19] shadow-sm border border-[var(--saboro-surface)] tabular-nums">
+                {cartQty > 99 ? '99+' : cartQty}
               </span>
-              <span className="text-xs font-extrabold">Ver Sacola &amp; Comprar</span>
-            </div>
-            <div className="flex items-center gap-1.5 tabular-nums">
-              <span className="text-xs font-extrabold text-white">
-                {formatBRL(cartSubtotal)}
-              </span>
-              <span className="text-xs font-bold text-gray-400">&gt;</span>
-            </div>
+            )}
           </button>
         </div>
       )}
@@ -2128,6 +2198,67 @@ export default function App() {
         onGoToOrders={() => setActiveTab('pedidos')}
         onToast={showToast}
       />
+
+      {/* Acesso Restrito (oculto da interface do cliente; abre por /parceiros, /admin ou 5 toques no selo) */}
+      {isRestrictedGateOpen && (
+        <div
+          onClick={() => setIsRestrictedGateOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Acesso restrito"
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center px-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-[var(--saboro-surface)] text-[var(--saboro-text)] border border-[var(--saboro-border)] rounded-3xl p-5 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-extrabold">Acesso Restrito</h3>
+              <button
+                type="button"
+                onClick={() => setIsRestrictedGateOpen(false)}
+                className="w-8 h-8 rounded-full bg-[var(--saboro-surface-alt)] text-xs font-extrabold"
+                aria-label="Fechar"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="text-xs text-[var(--saboro-muted)]">
+              Rotas diretas: <span className="font-bold">/parceiros</span> ou{' '}
+              <span className="font-bold">/admin</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setIsRestrictedGateOpen(false);
+                setIsPartnerAuthOpen(true);
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({}, '', '/parceiros');
+                }
+              }}
+              className="w-full py-3 px-4 rounded-2xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-extrabold flex items-center justify-between transition"
+            >
+              <span>🏪 Painel do Dono (Parceiros)</span>
+              <span>&gt;</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsRestrictedGateOpen(false);
+                setAdminEntryConfig({ role: 'master', storeId: null });
+                setIsAdminMode(true);
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({}, '', '/admin');
+                }
+              }}
+              className="w-full py-3 px-4 rounded-2xl bg-neutral-950 hover:bg-neutral-900 text-amber-400 text-xs font-extrabold flex items-center justify-between transition"
+            >
+              <span>👑 Master Admin</span>
+              <span>&gt;</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Splash Screen Inicial */}
       <SplashScreen visible={showSplash} onFinish={() => setShowSplash(false)} />

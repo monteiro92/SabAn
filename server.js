@@ -32,16 +32,45 @@ function ensureDistBuild() {
   return buildingPromise;
 }
 
-const firebaseCredentialJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-if (!getApps().length) {
-  initializeApp({
-    credential: firebaseCredentialJson
-      ? cert(JSON.parse(firebaseCredentialJson))
-      : applicationDefault(),
-  });
+const appletConfigPath = path.join(__dirname, 'firebase-applet-config.json');
+let appletConfig = {};
+try {
+  if (fs.existsSync(appletConfigPath)) {
+    appletConfig = JSON.parse(fs.readFileSync(appletConfigPath, 'utf8'));
+  }
+} catch (err) {
+  console.warn('Não foi possível ler firebase-applet-config.json:', err);
 }
-const adminAuth = getAuth();
-const adminDb = getFirestore();
+
+const firebaseCredentialJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+let parsedCredential = null;
+if (firebaseCredentialJson) {
+  try {
+    parsedCredential = JSON.parse(firebaseCredentialJson);
+  } catch (err) {
+    console.error('FIREBASE_SERVICE_ACCOUNT_JSON inválido:', err);
+  }
+}
+
+const firebaseProjectId =
+  process.env.FIREBASE_PROJECT_ID ||
+  parsedCredential?.project_id ||
+  appletConfig.projectId;
+const firestoreDatabaseId =
+  process.env.FIRESTORE_DATABASE_ID || appletConfig.firestoreDatabaseId || '';
+
+const adminApp = getApps().length
+  ? getApps()[0]
+  : initializeApp({
+      credential: parsedCredential ? cert(parsedCredential) : applicationDefault(),
+      ...(firebaseProjectId ? { projectId: firebaseProjectId } : {}),
+    });
+
+const adminAuth = getAuth(adminApp);
+const adminDb =
+  firestoreDatabaseId && firestoreDatabaseId !== '(default)'
+    ? getFirestore(adminApp, firestoreDatabaseId)
+    : getFirestore(adminApp);
 const ASAAS_API_KEY = process.env.ASAAS_API_KEY;
 const ASAAS_BASE_URL = (process.env.ASAAS_BASE_URL || 'https://api.asaas.com/v3').replace(/\/+$/, '');
 const ASAAS_WEBHOOK_TOKEN = process.env.ASAAS_WEBHOOK_TOKEN;

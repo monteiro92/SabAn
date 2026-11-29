@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Check } from 'lucide-react';
-import { auth, db } from '../firebase';
+import { db } from '../firebase';
 
 export const AVATARES_SABORO = [
   { id: 'chef-laranja', nome: 'Chef Saborô', bg: 'from-[#EA580C] to-[#C2410C]', emoji: '👨‍🍳' },

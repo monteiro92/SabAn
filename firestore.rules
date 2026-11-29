@@ -113,6 +113,37 @@ service cloud.firestore {
         (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
+    function isValidDestaque(data, lojaId) {
+      return isValidId(lojaId) &&
+        data.keys().hasAll(['lojaId', 'lojaNome', 'cidade', 'descontoTexto', 'bannerUrl', 'ativo', 'expiraEm', 'updatedAt']) &&
+        data.keys().hasOnly(['lojaId', 'lojaNome', 'cidade', 'descontoTexto', 'bannerUrl', 'icone', 'ativo', 'expiraEm', 'criadoPorMaster', 'updatedAt']) &&
+        data.lojaId is string &&
+        data.lojaId == lojaId &&
+        isNonEmptyString(data.lojaNome, 120) &&
+        isNonEmptyString(data.cidade, 100) &&
+        isNonEmptyString(data.descontoTexto, 20) &&
+        isNonEmptyString(data.bannerUrl, 500) &&
+        data.bannerUrl.matches('^https://.*') &&
+        (!('icone' in data) || isNonEmptyString(data.icone, 16)) &&
+        data.ativo is bool &&
+        isNonEmptyString(data.expiraEm, 64) &&
+        (!('criadoPorMaster' in data) || data.criadoPorMaster is bool) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidCidade(data, cidadeId) {
+      return isValidId(cidadeId) &&
+        data.keys().hasAll(['nome', 'uf', 'ativa']) &&
+        data.keys().hasOnly(['id', 'nome', 'uf', 'ativa', 'createdAt', 'updatedAt']) &&
+        (!('id' in data) || data.id == cidadeId) &&
+        isNonEmptyString(data.nome, 100) &&
+        data.uf is string &&
+        data.uf.matches('^[A-Z]{2}$') &&
+        data.ativa is bool &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
     // 3. Admins Collection (Read-only self lookup; never client-writable)
     match /admins/{userId} {
       allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
@@ -154,6 +185,11 @@ service cloud.firestore {
         incoming().keys().hasAll(['ownerId', 'nome', 'whatsapp', 'email', 'aberta', 'createdAt']) &&
         incoming().keys().hasOnly(['ownerId', 'nome', 'whatsapp', 'email', 'aberta', 'createdAt']) &&
         isValidStore(incoming(), storeId) &&
+        (
+          request.auth.token.firebase.sign_in_provider == 'anonymous' ||
+          !('email' in request.auth.token) ||
+          incoming().email == request.auth.token.email
+        ) &&
         incoming().ownerId == request.auth.uid &&
         incoming().createdAt == request.time;
 
@@ -273,17 +309,38 @@ service cloud.firestore {
     }
 
     // Public carousel: reads only non-sensitive active highlight cards.
-    // All writes are performed by the trusted server using Firebase Admin.
+    // Writes are performed by verified Master admins or the backend Admin SDK.
     match /destaques_ativos/{lojaId} {
-      allow get, list: if true;
-      allow create, update, delete: if isAdmin();
+      allow get: if isValidId(lojaId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidDestaque(incoming(), lojaId);
+      allow update: if isAdmin() &&
+        isValidDestaque(incoming(), lojaId) &&
+        incoming().lojaId == existing().lojaId &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'lojaNome', 'cidade', 'descontoTexto', 'bannerUrl', 'icone',
+          'ativo', 'expiraEm', 'criadoPorMaster', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(lojaId);
     }
+
     // Public city directory: clients can list active service cities.
     // Only verified Master administrators can create, update or delete.
     match /cidades_atendidas/{cidadeId} {
-      allow get, list: if true;
-      allow create, update, delete: if isAdmin();
+      allow get: if isValidId(cidadeId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidCidade(incoming(), cidadeId) &&
+        (
+          incoming().get('createdAt', null) == request.time ||
+          incoming().get('updatedAt', null) == request.time
+        );
+      allow update: if isAdmin() &&
+        isValidCidade(incoming(), cidadeId) &&
+        incoming().updatedAt == request.time &&
+        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['id', 'nome', 'uf', 'ativa', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(cidadeId);
     }
-
   }
 }

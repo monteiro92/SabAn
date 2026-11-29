@@ -3,6 +3,7 @@ import type { User } from 'firebase/auth';
 import {
   collection,
   doc,
+  limit,
   onSnapshot,
   query,
   serverTimestamp,
@@ -147,7 +148,8 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
   useEffect(() => {
     const q = query(
       collection(db, 'orders'),
-      where('restaurantId', '==', user.uid)
+      where('restaurantId', '==', user.uid),
+      limit(100)
     );
     const unsub = onSnapshot(
       q,
@@ -307,7 +309,7 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
       ownerId: user.uid,
       nome: cleanNome,
       whatsapp: cleanWhatsapp,
-      email: (user.email || `${user.uid}@saboro.pro`).slice(0, 160),
+      email: (user.email || `${user.uid}@saboro.pro`).trim().toLowerCase().slice(0, 160),
       aberta: true,
     };
 

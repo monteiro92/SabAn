@@ -87,12 +87,12 @@ export const FormularioEntregaSaboro: React.FC<FormularioEntregaSaboroProps> = (
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <div className="space-y-1 min-w-0">
           <label className="text-[11px] font-bold text-[var(--saboro-muted)] block pl-1" htmlFor="entrega-bairro">
             Bairro / Cidade *
           </label>
-          <div className="relative">
+          <div className="flex items-center gap-2 bg-[var(--saboro-surface-alt)] border border-[var(--saboro-border)] rounded-2xl px-3 py-2.5">
             <input
               id="entrega-bairro"
               type="text"
@@ -100,13 +100,13 @@ export const FormularioEntregaSaboro: React.FC<FormularioEntregaSaboroProps> = (
               required
               value={form.bairroCidade}
               placeholder="Selecione o bairro"
-              className="w-full min-w-0 bg-[var(--saboro-surface-alt)] border border-[var(--saboro-border)] rounded-2xl px-3 py-2.5 pr-14 text-[13px] font-semibold text-[var(--saboro-text)] placeholder:text-[var(--saboro-muted)]/75 outline-none"
+              className="flex-1 min-w-0 bg-transparent text-[13px] font-semibold text-[var(--saboro-text)] placeholder:text-[var(--saboro-muted)]/75 outline-none"
             />
             <button
               type="button"
               onClick={onOpenNeighborhoodModal}
               aria-label="Alterar bairro e cidade"
-              className="absolute inset-y-0 right-0 px-2 text-[var(--saboro-red)] text-xs font-extrabold"
+              className="shrink-0 text-[var(--saboro-red)] text-xs font-extrabold hover:underline"
             >
               Alterar
             </button>

@@ -5,6 +5,7 @@ import { BadgeCheck, Camera, Check, Copy, Crown, Image as ImageIcon, QrCode, Roc
 
 type Plan = { id: string; tipo: 'destaque' | 'cupom' | 'selo'; quantidade?: number; titulo: string; subtitulo: string; valor: number; precoTexto: string; badge: string };
 type Props = { loja: { id: string; nome: string; cidade?: string; email?: string; emDestaque?: boolean; destaqueAte?: string; saldoCupons?: number; bannerUrl?: string }; onIrParaCupons?: () => void; onToast?: (message: string) => void };
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const BANNERS = [
   { id: 'burger', label: 'Hambúrguer', url: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80' },
   { id: 'pizza', label: 'Pizza', url: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80' },
@@ -57,8 +58,8 @@ export function ImpulsionarTab({ loja, onIrParaCupons, onToast }: Props) {
   const uploadBanner = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
-      onToast?.('Escolha uma imagem de até 5 MB.');
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type) || file.size > 5 * 1024 * 1024) {
+      onToast?.('Escolha uma imagem JPG, PNG, WebP ou GIF de até 5 MB.');
       event.target.value = '';
       return;
     }
@@ -146,7 +147,7 @@ export function ImpulsionarTab({ loja, onIrParaCupons, onToast }: Props) {
 
       <section className="space-y-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
         <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-1.5 text-sm font-bold text-gray-900"><ImageIcon className="h-4 w-4 text-[#EA580C]" /> Foto do Card em Destaque</h3>
-          <label className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-orange-50 px-3 py-1.5 text-xs font-bold text-[#EA580C]"><Camera className="h-3.5 w-3.5" />{uploading ? 'Enviando...' : 'Adicionar Foto'}<input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={uploadBanner} /></label>
+          <label className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-orange-50 px-3 py-1.5 text-xs font-bold text-[#EA580C]"><Camera className="h-3.5 w-3.5" />{uploading ? 'Enviando...' : 'Adicionar Foto'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" disabled={uploading} onChange={uploadBanner} /></label>
         </div>
         <div className="flex items-center gap-3">
           <div className="relative h-[122px] w-[168px] shrink-0 overflow-hidden rounded-2xl bg-[#14110F] text-center shadow-sm">

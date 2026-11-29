@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInAnonymously,
   User,
@@ -41,6 +42,7 @@ export const AuthRestaurante: React.FC<AuthRestauranteProps> = ({
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState('');
+  const [avisoReset, setAvisoReset] = useState('');
 
   // Formatação automática de telefone brasileiro
   const formatarTelefone = (valor: string): string => {
@@ -80,16 +82,43 @@ export const AuthRestaurante: React.FC<AuthRestauranteProps> = ({
     }
   };
 
+  const handleResetPassword = async () => {
+    setErro('');
+    setAvisoReset('');
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setErro('Digite o e-mail da sua loja acima para receber o link de redefinição.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, cleanEmail);
+      setAvisoReset(`Enviamos um link de redefinição de senha para ${cleanEmail}.`);
+    } catch (err: unknown) {
+      const firebaseErr = err as { code?: string; message?: string };
+      if (firebaseErr.code === 'auth/user-not-found') {
+        setErro('Nenhuma conta encontrada com este e-mail.');
+      } else if (firebaseErr.code === 'auth/invalid-email') {
+        setErro('Digite um e-mail válido.');
+      } else {
+        setErro('Não foi possível enviar o e-mail de redefinição agora.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro('');
+    setAvisoReset('');
     setLoading(true);
 
     try {
       if (modoCadastro) {
         const cleanNome = nomeLoja.trim().slice(0, 120);
         const cleanWhatsapp = whatsapp.replace(/\D/g, '').slice(0, 30);
-        const cleanEmail = email.trim().slice(0, 160);
+        const cleanEmail = email.trim().toLowerCase().slice(0, 160);
 
         if (!cleanNome) {
           throw new Error('Informe o nome do restaurante.');
@@ -123,7 +152,7 @@ export const AuthRestaurante: React.FC<AuthRestauranteProps> = ({
         if (onLoginSuccess) onLoginSuccess(cred.user, storePayload);
       } else {
         // Login normal
-        const cred = await signInWithEmailAndPassword(auth, email.trim(), senha);
+        const cred = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), senha);
         let storeData: PartnerStoreDoc | null = null;
         const storePath = `stores/${cred.user.uid}`;
         try {
@@ -196,6 +225,11 @@ export const AuthRestaurante: React.FC<AuthRestauranteProps> = ({
           {erro && (
             <div className="bg-red-50 text-red-700 text-xs font-semibold p-3 rounded-xl border border-red-100">
               {erro}
+            </div>
+          )}
+          {avisoReset && (
+            <div className="bg-emerald-50 text-emerald-800 text-xs font-semibold p-3 rounded-xl border border-emerald-200">
+              {avisoReset}
             </div>
           )}
 
@@ -281,6 +315,18 @@ export const AuthRestaurante: React.FC<AuthRestauranteProps> = ({
                 {mostrarSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            {!modoCadastro && (
+              <div className="mt-1.5 text-right">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void handleResetPassword()}
+                  className="text-[11px] font-bold text-[#EA580C] hover:underline disabled:opacity-60"
+                >
+                  Esqueci minha senha
+                </button>
+              </div>
+            )}
           </div>
 
           <button
@@ -313,6 +359,7 @@ export const AuthRestaurante: React.FC<AuthRestauranteProps> = ({
               onClick={() => {
                 setModoCadastro(!modoCadastro);
                 setErro('');
+                setAvisoReset('');
               }}
               className="text-xs font-semibold text-gray-600 hover:text-[#EA580C] transition"
             >

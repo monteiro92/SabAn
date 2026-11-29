@@ -3,8 +3,8 @@ import type { User } from 'firebase/auth';
 import {
   collection, doc, onSnapshot, serverTimestamp, setDoc, updateDoc, deleteDoc,
 } from 'firebase/firestore';
-import { MapPin, Plus, Eye, EyeOff, Trash2 } from 'lucide-react';
-import { db } from '../firebase';
+import { MapPin, Plus, Eye, EyeOff, Trash2, X } from 'lucide-react';
+import { db, isVerifiedAdminUser } from '../firebase';
 
 const CIDADES_INICIAIS = [
   { id: 'balsas-ma', nome: 'Balsas', uf: 'MA', ativa: true },
@@ -21,13 +21,13 @@ interface Cidade {
 interface Props { user: User | null; onToast: (message: string) => void }
 
 export function AdminMasterCidades({ user, onToast }: Props) {
-  const isMaster = user?.emailVerified === true &&
-    user.email?.toLowerCase() === 'kaciodev@gmail.com';
+  const isMaster = isVerifiedAdminUser(user);
   const [cidades, setCidades] = useState<Cidade[]>([]);
   const [novaCidade, setNovaCidade] = useState('');
   const [novoUf, setNovoUf] = useState('MA');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const seedExecutado = useRef(false);
 
   useEffect(() => {
@@ -60,8 +60,17 @@ export function AdminMasterCidades({ user, onToast }: Props) {
     </div>
   );
 
-  const gerarIdCidade = (nome: string, uf: string) =>
-    `${nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '-')}-${uf.toLowerCase()}`;
+  const gerarIdCidade = (nome: string, uf: string) => {
+    const slug = nome
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 100);
+    return `${slug || 'cidade'}-${uf.toLowerCase()}`;
+  };
 
   const handleAdicionarCidade = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -95,9 +104,9 @@ export function AdminMasterCidades({ user, onToast }: Props) {
   };
 
   const removerCidade = async (cidade: Cidade) => {
-    if (!window.confirm(`Remover ${cidade.nome} - ${cidade.uf} da lista?`)) return;
     try {
       await deleteDoc(doc(db, 'cidades_atendidas', cidade.id));
+      setConfirmDeleteId(null);
       onToast('Cidade removida.');
     } catch (error) {
       console.error(error); onToast('Não foi possível remover a cidade.');
@@ -137,7 +146,27 @@ export function AdminMasterCidades({ user, onToast }: Props) {
               <button type="button" onClick={() => void alternarStatusCidade(cidade)} title={cidade.ativa ? 'Pausar cidade' : 'Ativar cidade'} className="rounded-lg border border-gray-200 bg-white p-1.5 text-gray-700">
                 {cidade.ativa ? <Eye className="h-3.5 w-3.5 text-green-700" /> : <EyeOff className="h-3.5 w-3.5 text-gray-400" />}
               </button>
-              <button type="button" onClick={() => void removerCidade(cidade)} title="Excluir cidade" className="rounded-lg border border-gray-200 bg-white p-1.5 text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>
+              {confirmDeleteId === cidade.id ? (
+                <div className="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => void removerCidade(cidade)}
+                    className="rounded-lg bg-red-600 px-2 py-1 text-[11px] font-extrabold text-white hover:bg-red-700"
+                  >
+                    Confirmar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(null)}
+                    aria-label="Cancelar exclusão"
+                    className="rounded-lg border border-gray-200 bg-white p-1 text-gray-600"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => setConfirmDeleteId(cidade.id)} title="Excluir cidade" className="rounded-lg border border-gray-200 bg-white p-1.5 text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>
+              )}
             </div>
           </article>
         ))}
