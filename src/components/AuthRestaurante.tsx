@@ -146,7 +146,7 @@ export const AuthRestaurante: React.FC<AuthRestauranteProps> = ({
         'auth/weak-password': 'A senha deve ter pelo menos 6 caracteres.',
         'auth/invalid-email': 'Digite um e-mail válido.',
         'auth/operation-not-allowed':
-          'Ative o login por E-mail/Senha no Firebase Console (Authentication → Sign-in method).',
+          'Ative E-mail/Senha e o provedor Anônimo no Firebase Console (Authentication → Sign-in method).',
       };
       setErro(
         (firebaseErr.code && mensagens[firebaseErr.code]) ||
