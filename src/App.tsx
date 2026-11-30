@@ -497,6 +497,22 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const unsubscribe = subscribePlatformConfig(
+      (config) => {
+        platformConfigReadyRef.current = true;
+        if (!config || platformConfigDirtyRef.current) return;
+        setStores(config.stores);
+        setCoupons(config.coupons);
+        setCommissionPct(config.commissionPct);
+      },
+      () => {
+        platformConfigReadyRef.current = true;
+      }
+    );
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
     const onPopState = () => {
       setTrackedOrderId(extractTrackedOrderIdFromUrl());
       setIsPartnerAuthOpen(isPartnerRoute());
@@ -936,7 +952,6 @@ export default function App() {
     code: string,
     offText: string,
     details?: {
-    platformConfigDirtyRef.current = true;
       type?: 'percent' | 'fixed';
       value?: number;
       minOrder?: number;
@@ -944,6 +959,7 @@ export default function App() {
       description?: string;
     }
   ) => {
+    platformConfigDirtyRef.current = true;
     const isPercent = details?.type ? details.type === 'percent' : offText.includes('%');
     const numericMatch = offText.match(/\d+(?:[.,]\d+)?/);
     const numValue =
@@ -1161,7 +1177,7 @@ export default function App() {
               user={usuario}
               onLogout={sair}
               stores={stores}
-              setStores={setMasterStores}
+              setStores={setStores}
               coupons={coupons}
               onAddStoreCoupon={handleAddStoreCoupon}
               onUpdateCoupon={handleUpdateCoupon}
@@ -1179,7 +1195,7 @@ export default function App() {
       ) : isAdminMode ? (
         <AdminMasterPanel
           stores={stores}
-          setStores={setStores}
+          setStores={setMasterStores}
           coupons={coupons}
           onAddPopupCoupon={handleAddMasterPopupCoupon}
           onToggleCouponActive={handleToggleCouponActive}
