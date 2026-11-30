@@ -1341,7 +1341,7 @@ export default function App() {
               <h2 className="mb-3 px-1 text-[17px] font-extrabold tracking-tight text-[var(--saboro-text)]">Ofertas do dia</h2>
               <div className="relative h-[128px] w-full overflow-hidden rounded-2xl shadow-md bg-[var(--saboro-surface)]">
                 <div
-                  className="flex transition-transform duration-500 ease-out"
+                  className="flex h-full transition-transform duration-500 ease-out"
                   style={{ transform: `translateX(-${bannerIndex * 100}%)` }}
                 >
                   {PROMO_BANNERS.map((banner) => (
@@ -1848,7 +1848,7 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => cartQty > 0 ? setIsCheckoutOpen(true) : setActiveTab('pedidos')}
+                onClick={() => setActiveTab('pedidos')}
                 className="flex min-h-[68px] w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-[var(--saboro-surface-alt)] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--saboro-red)]"
               >
                 <span className="flex min-w-0 items-center gap-3">
@@ -2057,7 +2057,7 @@ export default function App() {
           {/* 4. Pedidos */}
           <button
             type="button"
-            onClick={() => setActiveTab('pedidos')}
+            onClick={() => cartQty > 0 ? setIsCheckoutOpen(true) : setActiveTab('pedidos')}
             className={`relative flex min-h-[44px] flex-col items-center justify-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--saboro-red)] py-1 transition ${
               activeTab === 'pedidos' ? 'text-[var(--saboro-red)]' : 'text-[var(--saboro-muted)] hover:text-[var(--saboro-text)]'
             }`}
