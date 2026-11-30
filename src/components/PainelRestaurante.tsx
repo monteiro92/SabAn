@@ -339,6 +339,13 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
         ...payload,
         createdAt: serverTimestamp(),
       });
+      await savePartnerCatalog(user.uid, {
+        storeName: cleanNome,
+        whatsapp: cleanWhatsapp,
+        isOpen: true,
+        menu: remoteCatalog?.menu || localMenu,
+        coupons: remoteCatalog?.coupons || localCoupons,
+      });
       notify(`Loja ${cleanNome} configurada com sucesso!`);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `stores/${user.uid}`);
