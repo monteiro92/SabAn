@@ -368,26 +368,20 @@ service cloud.firestore {
       allow list: if false;
       allow create: if configId == 'saboro' &&
         isAdmin() &&
-        incoming().keys().hasAll(['stores', 'coupons', 'commissionPct', 'updatedAt']) &&
-        incoming().keys().hasOnly(['stores', 'coupons', 'commissionPct', 'updatedAt']) &&
+        incoming().keys().hasAll(['stores', 'coupons', 'updatedAt']) &&
+        incoming().keys().hasOnly(['stores', 'coupons', 'updatedAt']) &&
         incoming().stores is list &&
         incoming().coupons is list &&
-        incoming().commissionPct is number &&
-        incoming().commissionPct >= 0 &&
-        incoming().commissionPct <= 50 &&
         incoming().updatedAt == request.time;
       allow update: if configId == 'saboro' &&
         isAdmin() &&
-        incoming().keys().hasAll(['stores', 'coupons', 'commissionPct', 'updatedAt']) &&
-        incoming().keys().hasOnly(['stores', 'coupons', 'commissionPct', 'updatedAt']) &&
+        incoming().keys().hasAll(['stores', 'coupons', 'updatedAt']) &&
+        incoming().keys().hasOnly(['stores', 'coupons', 'updatedAt']) &&
         incoming().stores is list &&
         incoming().coupons is list &&
-        incoming().commissionPct is number &&
-        incoming().commissionPct >= 0 &&
-        incoming().commissionPct <= 50 &&
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
-          'stores', 'coupons', 'commissionPct', 'updatedAt'
+          'stores', 'coupons', 'updatedAt'
         ]);
       allow delete: if false;
     }
