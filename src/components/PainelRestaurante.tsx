@@ -546,27 +546,8 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
       return;
     }
 
-    const fallbackCoupon: Coupon = {
-      id: `sc-${Date.now()}`,
-      code: input.code,
-      restaurantId: user.uid,
-      storeTitle: storeName,
-      storeSub: 'Parceiro Saborô',
-      discountLabel,
-      discountSuffix: 'OFF',
-      conditionLabel: input.conditionLabel,
-      description: input.description,
-      type: input.type,
-      value: input.value,
-      minOrder: input.minOrder,
-      leftBg: '#1F2937',
-      accentText: 'text-amber-400',
-      emoji: '🎟️',
-      active: true,
-      isPopup: false,
-    };
-    setLocalCoupons((prev) => [fallbackCoupon, ...prev]);
     notify(`Cupom ${input.code} criado para ${storeName}!`);
+
   };
 
   const handleEditStoreCoupon = (couponId: string, patch: Partial<Coupon>) => {
