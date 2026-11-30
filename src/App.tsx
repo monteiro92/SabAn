@@ -37,6 +37,7 @@ import {
   subscribeAuthState,
   subscribeOrdersForUser,
   subscribePlatformConfig,
+  subscribeMasterPlatformConfig,
   savePlatformConfig,
 } from './firebase';
 import {
@@ -324,12 +325,12 @@ export default function App() {
   const platformConfigDirtyRef = useRef(false);
 
   const setMasterStores: React.Dispatch<React.SetStateAction<Restaurant[]>> = (next) => {
-    platformConfigDirtyRef.current = true;
+    platformConfigDirtyRef.current = isVerifiedAdminUser(authUser);
     setStores(next);
   };
 
   const setMasterCommissionPct: React.Dispatch<React.SetStateAction<number>> = (next) => {
-    platformConfigDirtyRef.current = true;
+    platformConfigDirtyRef.current = isVerifiedAdminUser(authUser);
     setCommissionPct(next);
   };
 
@@ -500,7 +501,7 @@ export default function App() {
     const unsubscribe = subscribePlatformConfig(
       (config) => {
         platformConfigReadyRef.current = true;
-        if (!config || platformConfigDirtyRef.current) return;
+        if (!config || platformConfigDirtyRef.current || isVerifiedAdminUser(authUser)) return;
         setStores(config.stores);
         setCoupons(config.coupons);
         setCommissionPct(config.commissionPct);
@@ -510,7 +511,24 @@ export default function App() {
       }
     );
     return () => unsubscribe();
-  }, []);
+  }, [authUser]);
+
+  useEffect(() => {
+    if (!isVerifiedAdminUser(authUser)) return;
+    const unsubscribe = subscribeMasterPlatformConfig(
+      (config) => {
+        if (!config || platformConfigDirtyRef.current) return;
+        platformConfigReadyRef.current = true;
+        setStores(config.stores);
+        setCoupons(config.coupons);
+        setCommissionPct(config.commissionPct);
+      },
+      () => {
+        platformConfigReadyRef.current = true;
+      }
+    );
+    return () => unsubscribe();
+  }, [authUser]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -704,7 +722,7 @@ export default function App() {
 
     platformConfigDirtyRef.current = false;
     void savePlatformConfig({ stores, coupons, commissionPct }).catch((error) => {
-      platformConfigDirtyRef.current = true;
+      platformConfigDirtyRef.current = isVerifiedAdminUser(authUser);
       console.error('Não foi possível publicar as configurações do Saborô:', error);
       showToast('Falha ao sincronizar. Verifique a conexão e as permissões do Firebase.');
     });
