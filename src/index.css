@@ -2,10 +2,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --saboro-red: #D3171E;
-  --saboro-yellow: #F2A20C;
+  --saboro-red: #D92027;
+  --saboro-yellow: #FFB52E;
   --saboro-green: #1E8E4E;
-  --saboro-bg: #FAF7F2;
+  --saboro-bg: #FFF6E3;
   --saboro-surface: #FFFFFF;
   --saboro-surface-alt: #F4EFEA;
   --saboro-text: #241B19;
@@ -16,8 +16,8 @@
 }
 
 :root.dark {
-  --saboro-red: #E23A34;
-  --saboro-yellow: #F5B027;
+  --saboro-red: #D92027;
+  --saboro-yellow: #FFB52E;
   --saboro-green: #22A559;
   --saboro-bg: #150D0B;
   --saboro-surface: #211613;
