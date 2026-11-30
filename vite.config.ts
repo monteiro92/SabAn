@@ -23,11 +23,11 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'Saborô. — Delivery de Comida',
+          name: 'Saborô.',
           short_name: 'Saborô.',
           description:
             'Delivery de comida em Balsas e Riachão - MA com cupons exclusivos, cardápio interativo e pedido direto no WhatsApp.',
-          theme_color: '#D3171E',
+          theme_color: '#D92027',
           background_color: '#FFF6E3',
           display: 'standalone',
           orientation: 'portrait',
