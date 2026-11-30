@@ -32,6 +32,7 @@ import {
   getPartnerStoreByUid,
   isVerifiedAdminUser,
   PartnerStoreDoc,
+  PartnerCatalogDoc,
   signInWithGoogle,
   signOutFirebase,
   subscribeAuthState,
@@ -324,6 +325,45 @@ export default function App() {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const platformConfigReadyRef = useRef(false);
   const platformConfigDirtyRef = useRef(false);
+  const partnerCatalogsRef = useRef<PartnerCatalogDoc[]>([]);
+  const mergePartnerStores = (baseStores: Restaurant[]) => {
+    const next = [...baseStores];
+    partnerCatalogsRef.current.forEach((catalog) => {
+      const index = next.findIndex((store) => store.id === catalog.storeId);
+      const parts = catalog.storeName.trim().split(/\s+/);
+      const digits = catalog.whatsapp.replace(/\D/g, '');
+      const whatsappNumber = digits.startsWith('55') ? digits : `55${digits}`;
+      if (index >= 0) {
+        next[index] = {
+          ...next[index], name: catalog.storeName,
+          displayPart1: parts[0] || catalog.storeName,
+          displayPart2: parts.slice(1).join(' ') || 'Parceiro',
+          whatsappNumber, whatsappDisplay: catalog.whatsapp,
+          isOpen: catalog.isOpen, menu: catalog.menu || [],
+        };
+      } else {
+        next.push({
+          id: catalog.storeId, name: catalog.storeName,
+          displayPart1: parts[0] || catalog.storeName,
+          displayPart2: parts.slice(1).join(' ') || 'Parceiro',
+          subtitle: 'Parceiro Saborô', city: 'Balsas - MA',
+          category: 'Restaurantes', icon: '🍽️', rating: 5,
+          deliveryFee: 0, eta: '25-35 min', promoBadge: 'Parceiro',
+          cardGradient: 'linear-gradient(160deg, #16110D 0%, #2C1A12 100%)',
+          ownerName: 'Parceiro', whatsappNumber, whatsappDisplay: catalog.whatsapp,
+          isOpen: catalog.isOpen, revenue: 0, liveOrders: [], menu: catalog.menu || [],
+        });
+      }
+    });
+    return next;
+  };
+  const mergePartnerCoupons = (baseCoupons: Coupon[]) => {
+    const partnerIds = new Set(partnerCatalogsRef.current.map((catalog) => catalog.storeId));
+    return [
+      ...baseCoupons.filter((coupon) => !partnerIds.has(coupon.restaurantId)),
+      ...partnerCatalogsRef.current.flatMap((catalog) => catalog.coupons || []),
+    ];
+  };
 
   const setMasterStores: React.Dispatch<React.SetStateAction<Restaurant[]>> = (next) => {
     platformConfigDirtyRef.current = isVerifiedAdminUser(authUser);
@@ -503,8 +543,8 @@ export default function App() {
       (config) => {
         platformConfigReadyRef.current = true;
         if (!config || platformConfigDirtyRef.current || isVerifiedAdminUser(authUser)) return;
-        setStores(config.stores);
-        setCoupons(config.coupons);
+        setStores(mergePartnerStores(config.stores));
+        setCoupons(mergePartnerCoupons(config.coupons));
         setCommissionPct(config.commissionPct);
       },
       () => {
@@ -520,8 +560,8 @@ export default function App() {
       (config) => {
         if (!config || platformConfigDirtyRef.current) return;
         platformConfigReadyRef.current = true;
-        setStores(config.stores);
-        setCoupons(config.coupons);
+        setStores(mergePartnerStores(config.stores));
+        setCoupons(mergePartnerCoupons(config.coupons));
         setCommissionPct(config.commissionPct);
       },
       () => {
@@ -533,6 +573,7 @@ export default function App() {
 
   useEffect(() => {
     const unsubscribe = subscribePartnerCatalog((catalogs) => {
+      partnerCatalogsRef.current = catalogs;
       if (!catalogs.length) return;
       setStores((previous) => {
         const next = [...previous];
