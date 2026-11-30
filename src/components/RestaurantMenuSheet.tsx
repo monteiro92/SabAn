@@ -139,7 +139,7 @@ export const RestaurantMenuSheet: React.FC<RestaurantMenuSheetProps> = ({
         )}
 
         {/* Lista de Pratos */}
-        <div className="flex-1 overflow-y-auto no-scrollbar py-3 space-y-3">
+        <div className="flex-1 overflow-y-auto no-scrollbar py-3 pb-28 space-y-3">
           {restaurant.menu.length === 0 ? (
             <div className="py-8 text-center text-xs font-bold text-[var(--saboro-muted)]">
               Esta loja ainda está montando o cardápio.
@@ -231,20 +231,20 @@ export const RestaurantMenuSheet: React.FC<RestaurantMenuSheetProps> = ({
 
         {/* Rodapé rápido da Sacola */}
         {totalQty > 0 && (
-          <div className="pt-3 border-t border-[var(--saboro-border)] shrink-0">
+          <div className="shrink-0 p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] bg-white/95 dark:bg-[var(--saboro-surface)]/95 backdrop-blur border-t border-[var(--saboro-border)]">
             <button
               type="button"
               onClick={() => {
                 onClose();
                 onOpenCheckout();
               }}
-              className="w-full py-3.5 px-4 rounded-2xl bg-[#241B19] hover:bg-[#1A1311] dark:bg-[var(--saboro-red)] dark:hover:brightness-110 text-white font-extrabold text-sm flex items-center justify-between active:scale-[0.98] transition shadow-lg"
+              className="w-full min-h-[52px] py-3 px-4 rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white font-extrabold text-sm flex items-center justify-between active:scale-[0.98] transition shadow-lg"
             >
               <span className="flex items-center gap-2">
                 <span className="w-6 h-6 rounded-full bg-[#D92027] dark:bg-black/25 text-xs font-extrabold flex items-center justify-center tabular-nums">
                   {totalQty}
                 </span>
-                <span>Finalizar Compra</span>
+                <span>Finalizar Pedido</span>
               </span>
               <span className="text-emerald-400 dark:text-white tabular-nums">{formatBRL(totalValue)}</span>
             </button>
