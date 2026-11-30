@@ -344,6 +344,28 @@ service cloud.firestore {
     }
 
 
+
+    // Catálogo público separado dos dados privados de cadastro, faturamento e pedidos.
+    match /partner_catalog/{storeId} {
+      allow get, list: if true;
+      allow create, update: if isSignedIn() &&
+        (request.auth.uid == storeId || isAdmin()) &&
+        exists(/databases/$(database)/documents/stores/$(storeId)) &&
+        incoming().keys().hasAll(['storeId', 'storeName', 'whatsapp', 'isOpen', 'menu', 'coupons', 'updatedAt']) &&
+        incoming().keys().hasOnly(['storeId', 'storeName', 'whatsapp', 'isOpen', 'menu', 'coupons', 'updatedAt']) &&
+        incoming().storeId == storeId &&
+        isNonEmptyString(incoming().storeName, 120) &&
+        incoming().whatsapp is string &&
+        incoming().whatsapp.size() <= 30 &&
+        incoming().isOpen is bool &&
+        incoming().menu is list &&
+        incoming().menu.size() <= 300 &&
+        incoming().coupons is list &&
+        incoming().coupons.size() <= 300 &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
     // Configuração interna completa: contém fila de pedidos e dados de operação.
     // Somente o Master verificado pode ler ou alterar este documento.
     match /platform_config/master {
