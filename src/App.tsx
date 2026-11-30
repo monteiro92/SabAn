@@ -2068,7 +2068,7 @@ export default function App() {
               </svg>
               {(cartQty > 0 || activeOrdersCount > 0) && (
                 <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--saboro-red)] text-white text-[10px] font-extrabold flex items-center justify-center shadow tabular-nums">
-                  {activeOrdersCount}
+                  {cartQty > 0 ? cartQty : activeOrdersCount}
                 </span>
               )}
             </div>
