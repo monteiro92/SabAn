@@ -39,6 +39,7 @@ import {
   subscribePlatformConfig,
   subscribeMasterPlatformConfig,
   savePlatformConfig,
+  subscribePartnerCatalog,
 } from './firebase';
 import {
   AdminOrderLifecycleStatus,
@@ -529,6 +530,52 @@ export default function App() {
     );
     return () => unsubscribe();
   }, [authUser]);
+
+  useEffect(() => {
+    const unsubscribe = subscribePartnerCatalog((catalogs) => {
+      if (!catalogs.length) return;
+      setStores((previous) => {
+        const next = [...previous];
+        catalogs.forEach((catalog) => {
+          const index = next.findIndex((store) => store.id === catalog.storeId);
+          const parts = catalog.storeName.trim().split(/\\s+/);
+          const digits = catalog.whatsapp.replace(/\\D/g, '');
+          const whatsappNumber = digits.startsWith('55') ? digits : `55${digits}`;
+          if (index >= 0) {
+            next[index] = {
+              ...next[index],
+              name: catalog.storeName,
+              displayPart1: parts[0] || catalog.storeName,
+              displayPart2: parts.slice(1).join(' ') || 'Parceiro',
+              whatsappNumber,
+              whatsappDisplay: catalog.whatsapp,
+              isOpen: catalog.isOpen,
+              menu: catalog.menu || [],
+            };
+          } else {
+            next.push({
+              id: catalog.storeId, name: catalog.storeName,
+              displayPart1: parts[0] || catalog.storeName,
+              displayPart2: parts.slice(1).join(' ') || 'Parceiro',
+              subtitle: 'Parceiro Saborô', city: 'Balsas - MA',
+              category: 'Restaurantes', icon: '🍽️', rating: 5,
+              deliveryFee: 0, eta: '25-35 min', promoBadge: 'Parceiro',
+              cardGradient: 'linear-gradient(160deg, #16110D 0%, #2C1A12 100%)',
+              ownerName: 'Parceiro', whatsappNumber, whatsappDisplay: catalog.whatsapp,
+              isOpen: catalog.isOpen, revenue: 0, liveOrders: [], menu: catalog.menu || [],
+            });
+          }
+        });
+        return next;
+      });
+      setCoupons((previous) => {
+        const partnerIds = new Set(catalogs.map((catalog) => catalog.storeId));
+        const retained = previous.filter((coupon) => !partnerIds.has(coupon.restaurantId));
+        return [...retained, ...catalogs.flatMap((catalog) => catalog.coupons || [])];
+      });
+    }, (error) => console.error('Falha ao sincronizar catálogos públicos:', error));
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     const onPopState = () => {
