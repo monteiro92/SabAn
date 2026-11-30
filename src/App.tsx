@@ -538,8 +538,8 @@ export default function App() {
         const next = [...previous];
         catalogs.forEach((catalog) => {
           const index = next.findIndex((store) => store.id === catalog.storeId);
-          const parts = catalog.storeName.trim().split(/\\s+/);
-          const digits = catalog.whatsapp.replace(/\\D/g, '');
+          const parts = catalog.storeName.trim().split(/\s+/);
+          const digits = catalog.whatsapp.replace(/\D/g, '');
           const whatsappNumber = digits.startsWith('55') ? digits : `55${digits}`;
           if (index >= 0) {
             next[index] = {
