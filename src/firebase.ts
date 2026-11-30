@@ -205,21 +205,24 @@ export async function savePlatformConfig(config: PlatformConfigData): Promise<vo
   const publicStores = config.stores.map(
     ({ ownerName: _ownerName, revenue: _revenue, liveOrders: _liveOrders, ...store }) => store
   );
+  const masterStores = config.stores.map(
+    ({ liveOrders: _liveOrders, ...store }) => ({ ...store, liveOrders: [] })
+  );
 
   const batch = writeBatch(db);
-  const payload = {
+  const updatedAt = serverTimestamp();
+  batch.set(doc(db, 'platform_config', 'saboro'), {
+    stores: publicStores,
+    coupons: config.coupons,
+    updatedAt,
+  });
+  // Dados internos e comissão ficam em documento legível somente pelo Master.
+  // A fila de pedidos é reconstruída pela coleção orders, evitando guardar PII duplicada.
+  batch.set(doc(db, 'platform_config', 'master'), {
+    stores: masterStores,
     coupons: config.coupons,
     commissionPct: Math.max(0, Math.min(50, config.commissionPct)),
-    updatedAt: serverTimestamp(),
-  };
-  batch.set(doc(db, 'platform_config', 'saboro'), {
-    ...payload,
-    stores: publicStores,
-  });
-  // Dados internos completos ficam em documento legível somente pelo Master.
-  batch.set(doc(db, 'platform_config', 'master'), {
-    ...payload,
-    stores: config.stores,
+    updatedAt,
   });
   await batch.commit();
 }
