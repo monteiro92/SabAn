@@ -225,6 +225,18 @@ export async function savePlatformConfig(config: PlatformConfigData): Promise<vo
     commissionPct: Math.max(0, Math.min(50, config.commissionPct)),
     updatedAt,
   });
+  // Alterações feitas pelo Master também são refletidas no catálogo que o parceiro publica ao cliente.
+  config.stores.forEach((store) => {
+    batch.set(doc(db, 'partner_catalog', store.id), {
+      storeId: store.id,
+      storeName: store.name,
+      whatsapp: (store.whatsappDisplay || store.whatsappNumber || '').replace(/\\D/g, '').slice(0, 30),
+      isOpen: Boolean(store.isOpen),
+      menu: store.menu || [],
+      coupons: config.coupons.filter((coupon) => coupon.restaurantId === store.id),
+      updatedAt,
+    });
+  });
   await batch.commit();
 }
 
