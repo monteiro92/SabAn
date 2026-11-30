@@ -342,5 +342,36 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly(['id', 'nome', 'uf', 'ativa', 'updatedAt']);
       allow delete: if isAdmin() && isValidId(cidadeId);
     }
+
+    // Configuração pública do catálogo e dos cupons do Saborô.
+    // Dados de pedidos, faturamento e responsáveis são removidos antes da publicação.
+    match /platform_config/{configId} {
+      allow get: if configId == 'saboro';
+      allow list: if false;
+      allow create: if configId == 'saboro' &&
+        isAdmin() &&
+        incoming().keys().hasAll(['stores', 'coupons', 'commissionPct', 'updatedAt']) &&
+        incoming().keys().hasOnly(['stores', 'coupons', 'commissionPct', 'updatedAt']) &&
+        incoming().stores is list &&
+        incoming().coupons is list &&
+        incoming().commissionPct is number &&
+        incoming().commissionPct >= 0 &&
+        incoming().commissionPct <= 50 &&
+        incoming().updatedAt == request.time;
+      allow update: if configId == 'saboro' &&
+        isAdmin() &&
+        incoming().keys().hasAll(['stores', 'coupons', 'commissionPct', 'updatedAt']) &&
+        incoming().keys().hasOnly(['stores', 'coupons', 'commissionPct', 'updatedAt']) &&
+        incoming().stores is list &&
+        incoming().coupons is list &&
+        incoming().commissionPct is number &&
+        incoming().commissionPct >= 0 &&
+        incoming().commissionPct <= 50 &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'stores', 'coupons', 'commissionPct', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
   }
 }
