@@ -977,7 +977,7 @@ export default function App() {
       description?: string;
     }
   ) => {
-    platformConfigDirtyRef.current = true;
+    platformConfigDirtyRef.current = isVerifiedAdminUser(authUser);
     const isPercent = details?.type ? details.type === 'percent' : offText.includes('%');
     const numericMatch = offText.match(/\d+(?:[.,]\d+)?/);
     const numValue =
