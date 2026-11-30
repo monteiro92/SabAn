@@ -349,8 +349,7 @@ service cloud.firestore {
     match /partner_catalog/{storeId} {
       allow get, list: if true;
       allow create, update: if isSignedIn() &&
-        (request.auth.uid == storeId || isAdmin()) &&
-        exists(/databases/$(database)/documents/stores/$(storeId)) &&
+        (isAdmin() || (request.auth.uid == storeId && exists(/databases/$(database)/documents/stores/$(storeId)))) &&
         incoming().keys().hasAll(['storeId', 'storeName', 'whatsapp', 'isOpen', 'menu', 'coupons', 'updatedAt']) &&
         incoming().keys().hasOnly(['storeId', 'storeName', 'whatsapp', 'isOpen', 'menu', 'coupons', 'updatedAt']) &&
         incoming().storeId == storeId &&
