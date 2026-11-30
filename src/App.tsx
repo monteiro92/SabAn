@@ -1339,7 +1339,7 @@ export default function App() {
             {/* Ofertas do dia */}
             <div className="px-4 mt-5">
               <h2 className="mb-3 px-1 text-[17px] font-extrabold tracking-tight text-[var(--saboro-text)]">Ofertas do dia</h2>
-              <div className="relative overflow-hidden rounded-3xl shadow-md bg-[var(--saboro-surface)]">
+              <div className="relative h-[128px] w-full overflow-hidden rounded-2xl shadow-md bg-[var(--saboro-surface)]">
                 <div
                   className="flex transition-transform duration-500 ease-out"
                   style={{ transform: `translateX(-${bannerIndex * 100}%)` }}
@@ -1349,7 +1349,7 @@ export default function App() {
                       key={banner.id}
                       type="button"
                       onClick={() => setOpenMenuRestaurantId(banner.restaurantId)}
-                      className={`w-full shrink-0 bg-gradient-to-r ${banner.gradient} p-5 md:px-8 md:py-6 text-white flex items-center justify-between text-left cursor-pointer`}
+                      className={`h-full w-full shrink-0 bg-gradient-to-r ${banner.gradient} p-4 md:px-6 text-white flex items-center justify-between text-left cursor-pointer`}
                     >
                       <div className="max-w-[68%]">
                         <span
@@ -1357,14 +1357,14 @@ export default function App() {
                         >
                           {banner.badge}
                         </span>
-                        <h3 className="text-lg md:text-2xl font-extrabold leading-tight text-balance">
+                        <h3 className="text-base md:text-xl font-extrabold leading-tight text-balance line-clamp-2">
                           {banner.title}
                         </h3>
                         <p className={`text-xs md:text-sm mt-1 ${banner.subtitleClass}`}>
                           {banner.subtitle}
                         </p>
                       </div>
-                      <div className="text-5xl md:text-6xl drop-shadow-md shrink-0 select-none">
+                      <div className="text-4xl md:text-5xl drop-shadow-md shrink-0 select-none">
                         {banner.graphic === 'scooter' && '🛵'}
                         {banner.graphic === 'burger' && '🍔'}
                         {banner.graphic === 'pizza' && '🍕'}
@@ -1848,7 +1848,7 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => setActiveTab('pedidos')}
+                onClick={() => cartQty > 0 ? setIsCheckoutOpen(true) : setActiveTab('pedidos')}
                 className="flex min-h-[68px] w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-[var(--saboro-surface-alt)] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--saboro-red)]"
               >
                 <span className="flex min-w-0 items-center gap-3">
@@ -2066,7 +2066,7 @@ export default function App() {
               <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
               </svg>
-              {activeOrdersCount > 0 && (
+              {(cartQty > 0 || activeOrdersCount > 0) && (
                 <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--saboro-red)] text-white text-[10px] font-extrabold flex items-center justify-center shadow tabular-nums">
                   {activeOrdersCount}
                 </span>
