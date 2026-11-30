@@ -25,6 +25,9 @@ import {
   handleFirestoreError,
   OperationType,
   PartnerStoreDoc,
+  PartnerCatalogDoc,
+  savePartnerCatalog,
+  subscribePartnerCatalog,
 } from '../firebase';
 import {
   AdminOrderLifecycleStatus,
@@ -92,6 +95,7 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
 }) => {
   const [storeSubTab, setStoreSubTab] = useState<StoreSubTab>('orders');
   const [remoteStore, setRemoteStore] = useState<PartnerStoreDoc | null>(null);
+  const [remoteCatalog, setRemoteCatalog] = useState<PartnerCatalogDoc | null>(null);
   const [loadingStore, setLoadingStore] = useState(true);
   const [remoteOrders, setRemoteOrders] = useState<FirestoreOrderDoc[]>([]);
   const [localFallbackOrders, setLocalFallbackOrders] = useState<BranchOrder[]>([]);
@@ -142,6 +146,15 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
       }
     );
     return () => unsub();
+  }, [user.uid]);
+
+  // Cardápio e cupons públicos do parceiro: sincronizados com App Cliente e Master.
+  useEffect(() => {
+    const unsubscribe = subscribePartnerCatalog(
+      (catalogs) => setRemoteCatalog(catalogs.find((item) => item.storeId === user.uid) || null),
+      (error) => console.error('Falha ao carregar catálogo da loja:', error)
+    );
+    return () => unsubscribe();
   }, [user.uid]);
 
   // Escuta pedidos ao vivo da loja no Firestore: orders where restaurantId == user.uid
@@ -211,11 +224,12 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
     return Array.from(map.values());
   }, [syncedStore, localFallbackOrders, remoteOrders]);
 
-  const menuItems = syncedStore?.menu || localMenu;
+  const menuItems = remoteCatalog?.menu || syncedStore?.menu || localMenu;
   const storeCoupons = useMemo(() => {
+    if (remoteCatalog) return remoteCatalog.coupons || [];
     if (coupons) return coupons.filter((c) => c.restaurantId === user.uid);
     return localCoupons;
-  }, [coupons, localCoupons, user.uid]);
+  }, [remoteCatalog, coupons, localCoupons, user.uid]);
 
   const totalRevenue = useMemo(() => {
     const ordersSum = mergedOrders.reduce(
@@ -283,6 +297,13 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
           updatedAt: serverTimestamp(),
         });
       }
+      await savePartnerCatalog(user.uid, {
+        storeName,
+        whatsapp: remoteStore?.whatsapp || syncedStore?.whatsappDisplay || '',
+        isOpen: nextOpen,
+        menu: menuItems,
+        coupons: storeCoupons,
+      });
       notify(
         nextOpen
           ? `${storeName} aberta no App Cliente!`
@@ -411,6 +432,11 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
   };
 
   const handleAddMenuItem = (newItem: MenuItem) => {
+    const nextMenu = [newItem, ...menuItems];
+    void savePartnerCatalog(user.uid, {
+      storeName, whatsapp: remoteStore?.whatsapp || syncedStore?.whatsappDisplay || '',
+      isOpen: storeIsOpen, menu: nextMenu, coupons: storeCoupons,
+    }).catch((error) => handleFirestoreError(error, OperationType.WRITE, `partner_catalog/${user.uid}`));
     if (setStores && syncedStore) {
       setStores((prev) =>
         prev.map((s) =>
@@ -424,6 +450,8 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
   };
 
   const handleUpdateMenuItem = (itemId: string, patch: Partial<MenuItem>) => {
+    const nextMenu = menuItems.map((it) => it.id === itemId ? { ...it, ...patch } : it);
+    void savePartnerCatalog(user.uid, { storeName, whatsapp: remoteStore?.whatsapp || syncedStore?.whatsappDisplay || '', isOpen: storeIsOpen, menu: nextMenu, coupons: storeCoupons }).catch((error) => handleFirestoreError(error, OperationType.WRITE, `partner_catalog/${user.uid}`));
     if (setStores && syncedStore) {
       setStores((prev) =>
         prev.map((s) =>
@@ -446,6 +474,8 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
   };
 
   const handleDeleteMenuItem = (itemId: string) => {
+    const nextMenu = menuItems.filter((it) => it.id !== itemId);
+    void savePartnerCatalog(user.uid, { storeName, whatsapp: remoteStore?.whatsapp || syncedStore?.whatsappDisplay || '', isOpen: storeIsOpen, menu: nextMenu, coupons: storeCoupons }).catch((error) => handleFirestoreError(error, OperationType.WRITE, `partner_catalog/${user.uid}`));
     if (setStores && syncedStore) {
       setStores((prev) =>
         prev.map((s) =>
@@ -461,6 +491,8 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
   };
 
   const handleToggleItemAvailability = (itemId: string) => {
+    const nextMenu = menuItems.map((it) => it.id === itemId ? { ...it, available: it.available === false } : it);
+    void savePartnerCatalog(user.uid, { storeName, whatsapp: remoteStore?.whatsapp || syncedStore?.whatsappDisplay || '', isOpen: storeIsOpen, menu: nextMenu, coupons: storeCoupons }).catch((error) => handleFirestoreError(error, OperationType.WRITE, `partner_catalog/${user.uid}`));
     if (setStores && syncedStore) {
       setStores((prev) =>
         prev.map((s) =>
@@ -484,6 +516,18 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
   };
 
   const handleCreateStoreCoupon = (input: OwnerCouponInput) => {
+    const discountLabel = input.type === 'percent' ? `${input.value}%` : `R$ ${input.value}`;
+    const newCoupon: Coupon = {
+      id: `sc-${Date.now()}`, code: input.code, restaurantId: user.uid,
+      storeTitle: storeName, storeSub: 'Parceiro Saborô', discountLabel,
+      discountSuffix: 'OFF', conditionLabel: input.conditionLabel, description: input.description,
+      type: input.type, value: input.value, minOrder: input.minOrder,
+      leftBg: '#1F2937', accentText: 'text-amber-400', emoji: '🎟️', active: true, isPopup: false,
+    };
+    const nextCoupons = [newCoupon, ...storeCoupons];
+    setLocalCoupons(nextCoupons);
+    void savePartnerCatalog(user.uid, { storeName, whatsapp: remoteStore?.whatsapp || syncedStore?.whatsappDisplay || '', isOpen: storeIsOpen, menu: menuItems, coupons: nextCoupons })
+      .catch((error) => handleFirestoreError(error, OperationType.WRITE, `partner_catalog/${user.uid}`));
     if (onAddStoreCoupon) {
       onAddStoreCoupon(currentRestaurantObj, input.code, input.offText, {
         type: input.type,
@@ -495,9 +539,7 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
       return;
     }
 
-    const discountLabel =
-      input.type === 'percent' ? `${input.value}%` : `R$ ${input.value}`;
-    const newCoupon: Coupon = {
+    const fallbackCoupon: Coupon = {
       id: `sc-${Date.now()}`,
       code: input.code,
       restaurantId: user.uid,
@@ -516,11 +558,13 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
       active: true,
       isPopup: false,
     };
-    setLocalCoupons((prev) => [newCoupon, ...prev]);
+    setLocalCoupons((prev) => [fallbackCoupon, ...prev]);
     notify(`Cupom ${input.code} criado para ${storeName}!`);
   };
 
   const handleEditStoreCoupon = (couponId: string, patch: Partial<Coupon>) => {
+    const nextCoupons = storeCoupons.map((c) => c.id === couponId ? { ...c, ...patch } : c);
+    void savePartnerCatalog(user.uid, { storeName, whatsapp: remoteStore?.whatsapp || syncedStore?.whatsappDisplay || '', isOpen: storeIsOpen, menu: menuItems, coupons: nextCoupons }).catch((error) => handleFirestoreError(error, OperationType.WRITE, `partner_catalog/${user.uid}`));
     if (onUpdateCoupon) {
       onUpdateCoupon(couponId, patch);
       return;
@@ -532,6 +576,8 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
   };
 
   const handleRemoveStoreCoupon = (couponId: string) => {
+    const nextCoupons = storeCoupons.filter((c) => c.id !== couponId);
+    void savePartnerCatalog(user.uid, { storeName, whatsapp: remoteStore?.whatsapp || syncedStore?.whatsappDisplay || '', isOpen: storeIsOpen, menu: menuItems, coupons: nextCoupons }).catch((error) => handleFirestoreError(error, OperationType.WRITE, `partner_catalog/${user.uid}`));
     if (onDeleteCoupon) {
       onDeleteCoupon(couponId);
       return;
@@ -541,6 +587,8 @@ export const PainelRestaurante: React.FC<PainelRestauranteProps> = ({
   };
 
   const handleToggleCoupon = (couponId: string) => {
+    const nextCoupons = storeCoupons.map((c) => c.id === couponId ? { ...c, active: c.active === false } : c);
+    void savePartnerCatalog(user.uid, { storeName, whatsapp: remoteStore?.whatsapp || syncedStore?.whatsappDisplay || '', isOpen: storeIsOpen, menu: menuItems, coupons: nextCoupons }).catch((error) => handleFirestoreError(error, OperationType.WRITE, `partner_catalog/${user.uid}`));
     if (onToggleCouponActive) {
       onToggleCouponActive(couponId);
       return;
