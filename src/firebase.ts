@@ -135,7 +135,10 @@ export function subscribePlatformConfig(
   return onSnapshot(
     doc(db, 'platform_config', 'saboro'),
     (snapshot) => {
-      if (!snapshot.exists()) {\n        onData(null);\n        return;\n      }
+      if (!snapshot.exists()) {
+        onData(null);
+        return;
+      }
       const data = snapshot.data();
       if (!Array.isArray(data.stores) || !Array.isArray(data.coupons)) return;
       onData({
