@@ -143,7 +143,7 @@ export function BannerCarrossel3({ cidadeFiltro, onSelecionarLoja, dadosLoja = {
             type="button"
             onClick={() => onSelecionarLoja?.(item.lojaId)}
             aria-label={`Abrir ${item.lojaNome}`}
-            className="group relative h-[142px] w-full min-w-full shrink-0 basis-full snap-start snap-always overflow-hidden rounded-2xl bg-[#14110F] text-center shadow-md transition"
+            className="group relative h-[128px] w-full min-w-full shrink-0 basis-full snap-start snap-always overflow-hidden rounded-2xl bg-[#14110F] text-center shadow-md transition"
           >
             <img src={item.bannerUrl} alt={item.lojaNome} loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-55 transition duration-500 group-hover:scale-105" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/60" />
