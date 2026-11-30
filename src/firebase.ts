@@ -129,13 +129,13 @@ export interface PlatformConfigData {
 }
 
 export function subscribePlatformConfig(
-  onData: (config: PlatformConfigData) => void,
+  onData: (config: PlatformConfigData | null) => void,
   onError?: (error: Error) => void
 ): Unsubscribe {
   return onSnapshot(
     doc(db, 'platform_config', 'saboro'),
     (snapshot) => {
-      if (!snapshot.exists()) return;
+      if (!snapshot.exists()) {\n        onData(null);\n        return;\n      }
       const data = snapshot.data();
       if (!Array.isArray(data.stores) || !Array.isArray(data.coupons)) return;
       onData({
