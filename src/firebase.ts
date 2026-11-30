@@ -142,7 +142,7 @@ export function subscribePlatformConfig(
       const data = snapshot.data();
       if (!Array.isArray(data.stores) || !Array.isArray(data.coupons)) return;
       onData({
-        stores: data.stores as Restaurant[],
+        stores: data.stores.map((store) => ({\n          ...(store as Record<string, unknown>),\n          ownerName: '',\n          revenue: 0,\n          liveOrders: [],\n        })) as Restaurant[],
         coupons: data.coupons as Coupon[],
         commissionPct:
           typeof data.commissionPct === 'number'
@@ -152,6 +152,40 @@ export function subscribePlatformConfig(
     },
     (error) => {
       console.error('Falha ao sincronizar a configuração pública do Saborô:', error);
+      onError?.(error);
+    }
+  );
+}
+
+
+export function subscribeMasterPlatformConfig(
+  onData: (config: PlatformConfigData | null) => void,
+  onError?: (error: Error) => void
+): Unsubscribe {
+  if (!isVerifiedAdminUser(auth.currentUser)) {
+    onData(null);
+    return () => {};
+  }
+  return onSnapshot(
+    doc(db, 'platform_config', 'master'),
+    (snapshot) => {
+      if (!snapshot.exists()) {
+        onData(null);
+        return;
+      }
+      const data = snapshot.data();
+      if (!Array.isArray(data.stores) || !Array.isArray(data.coupons)) return;
+      onData({
+        stores: data.stores as Restaurant[],
+        coupons: data.coupons as Coupon[],
+        commissionPct:
+          typeof data.commissionPct === 'number'
+            ? Math.max(0, Math.min(50, data.commissionPct))
+            : 10,
+      });
+    },
+    (error) => {
+      console.error('Falha ao sincronizar os dados privados do Master:', error);
       onError?.(error);
     }
   );
@@ -168,12 +202,22 @@ export async function savePlatformConfig(config: PlatformConfigData): Promise<vo
     ({ ownerName: _ownerName, revenue: _revenue, liveOrders: _liveOrders, ...store }) => store
   );
 
-  await setDoc(doc(db, 'platform_config', 'saboro'), {
-    stores: publicStores,
+  const batch = writeBatch(db);
+  const payload = {
     coupons: config.coupons,
     commissionPct: Math.max(0, Math.min(50, config.commissionPct)),
     updatedAt: serverTimestamp(),
+  };
+  batch.set(doc(db, 'platform_config', 'saboro'), {
+    ...payload,
+    stores: publicStores,
   });
+  // Dados internos completos ficam em documento legível somente pelo Master.
+  batch.set(doc(db, 'platform_config', 'master'), {
+    ...payload,
+    stores: config.stores,
+  });
+  await batch.commit();
 }
 
 export interface FirestoreOrderDoc {
