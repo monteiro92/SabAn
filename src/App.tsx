@@ -937,7 +937,7 @@ export default function App() {
   };
 
   const handleAddMasterPopupCoupon = (code: string, store: string, offText: string) => {
-    platformConfigDirtyRef.current = true;
+    platformConfigDirtyRef.current = isVerifiedAdminUser(authUser);
     const isPercent = offText.includes('%');
     const numericMatch = offText.match(/\d+/);
     const numValue = numericMatch ? parseInt(numericMatch[0], 10) : 15;
@@ -1009,7 +1009,7 @@ export default function App() {
   };
 
   const handleUpdateCoupon = (couponId: string, patch: Partial<Coupon>) => {
-    platformConfigDirtyRef.current = true;
+    platformConfigDirtyRef.current = isVerifiedAdminUser(authUser);
     setCoupons((prev) =>
       prev.map((c) => (c.id === couponId ? { ...c, ...patch } : c))
     );
@@ -1017,14 +1017,14 @@ export default function App() {
   };
 
   const handleDeleteCoupon = (couponId: string) => {
-    platformConfigDirtyRef.current = true;
+    platformConfigDirtyRef.current = isVerifiedAdminUser(authUser);
     setCoupons((prev) => prev.filter((c) => c.id !== couponId));
     setActiveCouponId((prev) => (prev === couponId ? null : prev));
     showToast('Cupom excluído.');
   };
 
   const handleToggleCouponActive = (couponId: string) => {
-    platformConfigDirtyRef.current = true;
+    platformConfigDirtyRef.current = isVerifiedAdminUser(authUser);
     setCoupons((prev) =>
       prev.map((c) => (c.id === couponId ? { ...c, active: c.active === false } : c))
     );
