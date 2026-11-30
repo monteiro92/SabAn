@@ -19,6 +19,7 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   Unsubscribe,
   where,
   writeBatch,
@@ -225,6 +226,51 @@ export async function savePlatformConfig(config: PlatformConfigData): Promise<vo
     updatedAt,
   });
   await batch.commit();
+}
+
+
+export interface PartnerCatalogDoc {
+  storeId: string;
+  storeName: string;
+  whatsapp: string;
+  isOpen: boolean;
+  menu: Restaurant['menu'];
+  coupons: Coupon[];
+}
+
+export function subscribePartnerCatalog(
+  onData: (catalogs: PartnerCatalogDoc[]) => void,
+  onError?: (error: Error) => void
+): Unsubscribe {
+  return onSnapshot(
+    collection(db, 'partner_catalog'),
+    (snapshot) => {
+      onData(snapshot.docs.map((item) => item.data() as PartnerCatalogDoc));
+    },
+    (error) => {
+      console.error('Falha ao sincronizar cardápios de parceiros:', error);
+      onError?.(error);
+    }
+  );
+}
+
+export async function savePartnerCatalog(
+  storeId: string,
+  catalog: Omit<PartnerCatalogDoc, 'storeId'>
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || (user.uid !== storeId && !isVerifiedAdminUser(user))) {
+    throw new Error('Somente o responsável pela loja pode alterar seu cardápio.');
+  }
+  await setDoc(doc(db, 'partner_catalog', storeId), {
+    storeId,
+    storeName: catalog.storeName.trim().slice(0, 120),
+    whatsapp: catalog.whatsapp.replace(/\\D/g, '').slice(0, 30),
+    isOpen: Boolean(catalog.isOpen),
+    menu: catalog.menu,
+    coupons: catalog.coupons,
+    updatedAt: serverTimestamp(),
+  });
 }
 
 export interface FirestoreOrderDoc {
