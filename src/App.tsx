@@ -36,6 +36,8 @@ import {
   signOutFirebase,
   subscribeAuthState,
   subscribeOrdersForUser,
+  subscribePlatformConfig,
+  savePlatformConfig,
 } from './firebase';
 import {
   AdminOrderLifecycleStatus,
@@ -197,7 +199,7 @@ export default function App() {
       document.documentElement.dataset.themePref = themeMode;
       const metaTheme = document.getElementById('saboro-theme-color');
       if (metaTheme) {
-        metaTheme.setAttribute('content', isDark ? '#E23A34' : '#D3171E');
+        metaTheme.setAttribute('content', '#D92027');
       }
     };
 
@@ -318,6 +320,19 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [couponBtnBouncing, setCouponBtnBouncing] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
+  const platformConfigReadyRef = useRef(false);
+  const platformConfigDirtyRef = useRef(false);
+
+  const setMasterStores: React.Dispatch<React.SetStateAction<Restaurant[]>> = (next) => {
+    platformConfigDirtyRef.current = true;
+    setStores(next);
+  };
+
+  const setMasterCommissionPct: React.Dispatch<React.SetStateAction<number>> = (next) => {
+    platformConfigDirtyRef.current = true;
+    setCommissionPct(next);
+  };
+
 
   const [customerAvatarId, setCustomerAvatarId] = useState('chef-laranja');
   const [profileData, setProfileData] = useState<{ name: string; phone: string }>(() => {
@@ -664,6 +679,21 @@ export default function App() {
     }
   }, [commissionPct]);
 
+  useEffect(() => {
+    if (
+      !platformConfigReadyRef.current ||
+      !platformConfigDirtyRef.current ||
+      !isVerifiedAdminUser(authUser)
+    ) return;
+
+    platformConfigDirtyRef.current = false;
+    void savePlatformConfig({ stores, coupons, commissionPct }).catch((error) => {
+      platformConfigDirtyRef.current = true;
+      console.error('Não foi possível publicar as configurações do Saborô:', error);
+      showToast('Falha ao sincronizar. Verifique a conexão e as permissões do Firebase.');
+    });
+  }, [stores, coupons, commissionPct, authUser]);
+
   // Carrossel automático de banners promocionais
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -873,6 +903,7 @@ export default function App() {
   };
 
   const handleAddMasterPopupCoupon = (code: string, store: string, offText: string) => {
+    platformConfigDirtyRef.current = true;
     const isPercent = offText.includes('%');
     const numericMatch = offText.match(/\d+/);
     const numValue = numericMatch ? parseInt(numericMatch[0], 10) : 15;
@@ -905,6 +936,7 @@ export default function App() {
     code: string,
     offText: string,
     details?: {
+    platformConfigDirtyRef.current = true;
       type?: 'percent' | 'fixed';
       value?: number;
       minOrder?: number;
@@ -943,6 +975,7 @@ export default function App() {
   };
 
   const handleUpdateCoupon = (couponId: string, patch: Partial<Coupon>) => {
+    platformConfigDirtyRef.current = true;
     setCoupons((prev) =>
       prev.map((c) => (c.id === couponId ? { ...c, ...patch } : c))
     );
@@ -950,12 +983,14 @@ export default function App() {
   };
 
   const handleDeleteCoupon = (couponId: string) => {
+    platformConfigDirtyRef.current = true;
     setCoupons((prev) => prev.filter((c) => c.id !== couponId));
     setActiveCouponId((prev) => (prev === couponId ? null : prev));
     showToast('Cupom excluído.');
   };
 
   const handleToggleCouponActive = (couponId: string) => {
+    platformConfigDirtyRef.current = true;
     setCoupons((prev) =>
       prev.map((c) => (c.id === couponId ? { ...c, active: c.active === false } : c))
     );
@@ -1126,7 +1161,7 @@ export default function App() {
               user={usuario}
               onLogout={sair}
               stores={stores}
-              setStores={setStores}
+              setStores={setMasterStores}
               coupons={coupons}
               onAddStoreCoupon={handleAddStoreCoupon}
               onUpdateCoupon={handleUpdateCoupon}
@@ -1153,7 +1188,7 @@ export default function App() {
           onDeleteCoupon={handleDeleteCoupon}
           onSyncCustomerOrderStatus={handleSyncCustomerOrderStatus}
           commissionPct={commissionPct}
-          setCommissionPct={setCommissionPct}
+          setCommissionPct={setMasterCommissionPct}
           activeCities={activeCities}
           authUser={authUser}
           onSignInGoogle={() => void handleGoogleSignIn()}
