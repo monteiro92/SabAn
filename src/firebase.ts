@@ -19,7 +19,6 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  setDoc,
   Unsubscribe,
   where,
   writeBatch,
@@ -142,7 +141,12 @@ export function subscribePlatformConfig(
       const data = snapshot.data();
       if (!Array.isArray(data.stores) || !Array.isArray(data.coupons)) return;
       onData({
-        stores: data.stores.map((store) => ({\n          ...(store as Record<string, unknown>),\n          ownerName: '',\n          revenue: 0,\n          liveOrders: [],\n        })) as Restaurant[],
+        stores: data.stores.map((store) => ({
+          ...(store as Record<string, unknown>),
+          ownerName: '',
+          revenue: 0,
+          liveOrders: [],
+        })) as Restaurant[],
         coupons: data.coupons as Coupon[],
         commissionPct:
           typeof data.commissionPct === 'number'
