@@ -142,11 +142,11 @@ export function subscribePlatformConfig(
       if (!Array.isArray(data.stores) || !Array.isArray(data.coupons)) return;
       onData({
         stores: data.stores.map((store) => ({
-          ...(store as Record<string, unknown>),
+          ...(store as Restaurant),
           ownerName: '',
           revenue: 0,
           liveOrders: [],
-        })) as Restaurant[],
+        })),
         coupons: data.coupons as Coupon[],
         commissionPct:
           typeof data.commissionPct === 'number'
