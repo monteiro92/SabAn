@@ -19,12 +19,13 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   Unsubscribe,
   where,
   writeBatch,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
-import { AdminOrderLifecycleStatus } from './types/saboro';
+import { AdminOrderLifecycleStatus, Coupon, Restaurant } from './types/saboro';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -118,6 +119,58 @@ export function isVerifiedAdminUser(user: User | null): boolean {
       user.email &&
       user.email.toLowerCase() === ADMIN_BOOTSTRAP_EMAIL
   );
+}
+
+
+export interface PlatformConfigData {
+  stores: Restaurant[];
+  coupons: Coupon[];
+  commissionPct: number;
+}
+
+export function subscribePlatformConfig(
+  onData: (config: PlatformConfigData) => void,
+  onError?: (error: Error) => void
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'platform_config', 'saboro'),
+    (snapshot) => {
+      if (!snapshot.exists()) return;
+      const data = snapshot.data();
+      if (!Array.isArray(data.stores) || !Array.isArray(data.coupons)) return;
+      onData({
+        stores: data.stores as Restaurant[],
+        coupons: data.coupons as Coupon[],
+        commissionPct:
+          typeof data.commissionPct === 'number'
+            ? Math.max(0, Math.min(50, data.commissionPct))
+            : 10,
+      });
+    },
+    (error) => {
+      console.error('Falha ao sincronizar a configuração pública do Saborô:', error);
+      onError?.(error);
+    }
+  );
+}
+
+export async function savePlatformConfig(config: PlatformConfigData): Promise<void> {
+  const user = auth.currentUser;
+  if (!isVerifiedAdminUser(user)) {
+    throw new Error('Somente o Master verificado pode publicar configurações da plataforma.');
+  }
+
+  // Pedidos ao vivo, faturamento e nome interno do responsável nunca são publicados.
+  const publicStores = config.stores.map(
+    ({ ownerName: _ownerName, revenue: _revenue, liveOrders: _liveOrders, ...store }) => store
+  );
+
+  await setDoc(doc(db, 'platform_config', 'saboro'), {
+    stores: publicStores,
+    coupons: config.coupons,
+    commissionPct: Math.max(0, Math.min(50, config.commissionPct)),
+    updatedAt: serverTimestamp(),
+  });
 }
 
 export interface FirestoreOrderDoc {
